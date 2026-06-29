@@ -54,7 +54,7 @@ Deliverables:
 
 Status:
 
-* [ ] Done
+* [V] Done
 
 ---
 
