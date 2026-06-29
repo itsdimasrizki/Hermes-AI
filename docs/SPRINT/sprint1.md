@@ -76,7 +76,7 @@ backups/
 
 Status:
 
-* [ ] Done
+* [V] Done
 
 ---
 
@@ -88,7 +88,7 @@ Deliverables:
 
 Status:
 
-* [ ] Done
+* [V] Done
 
 ---
 

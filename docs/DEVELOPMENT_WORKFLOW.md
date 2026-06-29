@@ -97,6 +97,12 @@ refactor: simplify database service
 docs: update architecture document
 ```
 
+## test
+
+```text
+test: test model RAG
+```
+
 ## Chore
 
 ```text
@@ -166,4 +172,57 @@ develop
 main
 ↓
 tag release
+```
+
+# Development Flow
+```
+1. Create feature branch
+2. Implement feature
+3. Test locally
+4. Update documentation
+5. Commit
+6. Merge into main 
+```
+
+# Definition of Done
+```
+- Code berjalan
+- Tidak ada error
+- Dokumentasi diperbarui
+- Environment reproducible
+- Commit sudah dibuat
+```
+# Environment Rules
+```
+- Semua service dijalankan lewat Docker Compose
+- Jangan install dependency langsung di host kecuali development tools
+- Semua konfigurasi melalui .env
+```
+
+# Documentation Rules
+```
+PRD.md
+SYSTEM_DESIGN.md
+DECISIONS.md
+README.md
+```
+
+# ADR Rules
+```
+Buat ADR baru jika:
+
+- menambah teknologi baru;
+- mengubah arsitektur;
+- mengganti database;
+- mengubah deployment.
+```
+
+# Folder Ownership
+```
+apps/        -> application entrypoints
+packages/    -> business logic
+docker/      -> container config
+docs/        -> documentation
+tests/       -> automated tests
+data/        -> local development data
 ```
