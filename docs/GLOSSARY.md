@@ -90,3 +90,7 @@ Workspace permanen pada ChatGPT.
 
 Context Window:
 Jumlah informasi yang dapat diproses model dalam satu waktu.
+
+Monolith:
+Aplikasi yang semua fiturnya ada dalam satu proyek dan satu backend.
+
