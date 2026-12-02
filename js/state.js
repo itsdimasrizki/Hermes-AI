@@ -11,7 +11,9 @@ export const state = {
   // Active Chat & Sessions (Wireframe #1)
   activeSessionId: 'session-group-all',
   activeChannel: 'group', // 'group' or employee id
+  chatSidebarOpen: false, // collapsible contacts/group sidebar inside Chat Hub
   selectedOfficeAgentId: null, // agent whose status popover card is open in Virtual Office 2D
+  officeAgentMotion: {}, // runtime { [empId]: { x, y, path: [], walkPhase, isWalking, facing } }
   sessions: [
     { id: 'session-group-all', title: 'Group All Teams' },
     { id: 'session-debug-yaml', title: 'Debug config.yaml' },
@@ -63,7 +65,8 @@ export const state = {
   ],
 
   // Employees & Skills (Wireframe #2)
-  selectedEmployeeId: 'dev',
+  selectedEmployeeId: null, // hidden until an employee is clicked
+  rosterViewMode: 'card', // 'card' | 'list'
   employees: [
     {
       id: 'lead',
@@ -73,6 +76,7 @@ export const state = {
       role: 'Coordinator',
       model: 'deepseek-reasoner',
       thinking: true,
+      characterAsset: 'stick-default',
       soulPrompt: 'Koordinasikan tugas antar agen secara ringkas dan terstruktur...',
       tools: { terminal: false, read_file: true, playwright: false },
       status: 'Working',
@@ -88,6 +92,7 @@ export const state = {
       role: 'Code & Git',
       model: 'deepseek-flash',
       thinking: true,
+      characterAsset: 'stick-default',
       soulPrompt: 'Jawab langsung ke kode...',
       tools: { terminal: true, read_file: true, playwright: false },
       status: 'Working',
@@ -103,6 +108,7 @@ export const state = {
       role: 'Obsidian',
       model: 'deepseek-flash',
       thinking: false,
+      characterAsset: 'stick-default',
       soulPrompt: 'Kelola vault Obsidian, catatan harian, dan automasi backup...',
       tools: { terminal: true, read_file: true, playwright: true },
       status: 'Syncing',

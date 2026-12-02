@@ -1,19 +1,25 @@
 /**
  * Page 2: Team & Skills (Employee Studio + Skill Manager)
- * Matches Wireframe #2.
+ * Supports Card & List view, on-click Edit Profile, and Character Asset selector.
  */
 
 import { state, addActivityLog } from '../state.js';
 import { escapeHtml, showToast } from '../ui.js';
 import { navigateTo } from '../router.js';
 
+const CHARACTER_ASSETS = [
+  { id: 'stick-default', label: 'Stick Figure (Default Base)' },
+  { id: 'pixel-lead', label: 'Pixel Art — Lead / Manager' },
+  { id: 'pixel-dev-a', label: 'Pixel Art — Dev Style A' },
+  { id: 'pixel-dev-b', label: 'Pixel Art — Dev Style B' },
+  { id: 'pixel-ops', label: 'Pixel Art — Ops / SysAdmin' },
+  { id: 'chibi-vector', label: 'Flat Vector — Chibi Avatar' },
+  { id: 'custom-sprite', label: 'Custom Asset (Upload Later)' },
+];
+
 function getSelectedEmployee() {
-  let emp = state.employees.find((e) => e.id === state.selectedEmployeeId);
-  if (!emp && state.employees.length > 0) {
-    emp = state.employees[0];
-    state.selectedEmployeeId = emp.id;
-  }
-  return emp;
+  if (!state.selectedEmployeeId) return null;
+  return state.employees.find((e) => e.id === state.selectedEmployeeId) || null;
 }
 
 function addNewEmployee(container) {
@@ -28,6 +34,7 @@ function addNewEmployee(container) {
     role: 'Generalist',
     model: 'deepseek-flash',
     thinking: false,
+    characterAsset: 'stick-default',
     soulPrompt: 'Bantu menyelesaikan tugas workspace secara ringkas...',
     tools: { terminal: false, read_file: true, playwright: false },
     status: 'Idle',
@@ -41,6 +48,66 @@ function addNewEmployee(container) {
   renderTeamPage(container);
 }
 
+function renderAvatar(emp, sizeClass = 'avatar-circle--lg') {
+  return `
+    <span class="avatar-circle ${sizeClass}">
+      ${
+        emp.avatarUrl
+          ? `<img src="${escapeHtml(emp.avatarUrl)}" alt="${escapeHtml(emp.shortName)}" />`
+          : escapeHtml(emp.shortName.slice(0, 2).toUpperCase())
+      }
+    </span>
+  `;
+}
+
+function renderRosterItems(selected) {
+  if (state.rosterViewMode === 'list') {
+    return `
+      <div class="roster-list" id="roster-container">
+        ${state.employees
+          .map(
+            (emp) => `
+            <div
+              class="roster-list-row ${selected && emp.id === selected.id ? 'is-selected' : ''}"
+              data-emp-id="${escapeHtml(emp.id)}"
+            >
+              ${renderAvatar(emp, 'avatar-circle--sm')}
+              <div style="min-width: 0;">
+                <div><strong>${escapeHtml(emp.name)}</strong> <span class="text-xs text-muted">${escapeHtml(emp.handle)}</span></div>
+                <div class="text-xs text-muted">${escapeHtml(emp.role)}</div>
+              </div>
+              <span class="mono text-xs text-muted">${escapeHtml(emp.model)}</span>
+              <span class="badge">${escapeHtml(emp.characterAsset || 'stick-default')}</span>
+              <button type="button" class="btn btn--sm" data-dm-id="${escapeHtml(emp.id)}">[DM ->]</button>
+            </div>
+          `
+          )
+          .join('')}
+      </div>
+    `;
+  }
+
+  return `
+    <div class="roster-grid" id="roster-container">
+      ${state.employees
+        .map(
+          (emp) => `
+          <div
+            class="roster-card ${selected && emp.id === selected.id ? 'is-selected' : ''}"
+            data-emp-id="${escapeHtml(emp.id)}"
+          >
+            ${renderAvatar(emp, 'avatar-circle--lg')}
+            <strong>${escapeHtml(emp.shortName)} (${escapeHtml(emp.handle)})</strong>
+            <span class="text-xs text-muted">${escapeHtml(emp.role)}</span>
+            <button type="button" class="btn btn--sm" data-dm-id="${escapeHtml(emp.id)}">[DM ->]</button>
+          </div>
+        `
+        )
+        .join('')}
+    </div>
+  `;
+}
+
 export function renderTeamPage(container) {
   const selected = getSelectedEmployee();
 
@@ -50,120 +117,160 @@ export function renderTeamPage(container) {
       <section class="panel">
         <div class="panel-header">
           <div>
-            <h2 class="panel-title">Employee Studio <span class="panel-subtitle">(Dynamic Roster)</span></h2>
+            <h2 class="panel-title">Employee Studio <span class="panel-subtitle">(Dynamic Roster · ${state.employees.length})</span></h2>
           </div>
-          <button type="button" class="btn" id="btn-add-employee">[+ Add Employee]</button>
-        </div>
-
-        <!-- Roster Cards -->
-        <div class="roster-grid" id="roster-grid">
-          ${state.employees
-            .map(
-              (emp) => `
-              <div
-                class="roster-card ${selected && emp.id === selected.id ? 'is-selected' : ''}"
-                data-emp-id="${escapeHtml(emp.id)}"
+          <div class="flex-row">
+            <div class="roster-view-toggle" role="group" aria-label="Roster View Mode">
+              <button
+                type="button"
+                class="roster-view-btn ${state.rosterViewMode === 'card' ? 'is-active' : ''}"
+                data-roster-view="card"
               >
-                <span class="avatar-circle avatar-circle--lg">
-                  ${
-                    emp.avatarUrl
-                      ? `<img src="${escapeHtml(emp.avatarUrl)}" alt="${escapeHtml(emp.shortName)}" />`
-                      : escapeHtml(emp.shortName.slice(0, 2).toUpperCase())
-                  }
-                </span>
-                <strong>${escapeHtml(emp.shortName)} (${escapeHtml(emp.handle)})</strong>
-                <span class="text-xs text-muted">${escapeHtml(emp.role)}</span>
-                <button type="button" class="btn btn--sm" data-dm-id="${escapeHtml(emp.id)}">[DM ->]</button>
-              </div>
-            `
-            )
-            .join('')}
-
-          <button type="button" class="roster-card roster-card--new" id="btn-roster-new">
-            [+ New]
-          </button>
+                Card
+              </button>
+              <button
+                type="button"
+                class="roster-view-btn ${state.rosterViewMode === 'list' ? 'is-active' : ''}"
+                data-roster-view="list"
+              >
+                List
+              </button>
+            </div>
+            <button type="button" class="btn" id="btn-add-employee">[+ Add Employee]</button>
+          </div>
         </div>
 
-        <!-- Edit Profile Subpanel -->
-        ${
-          selected
-            ? `
-          <form class="subpanel" id="edit-profile-form">
-            <div class="panel-header" style="margin-bottom: 12px;">
-              <h3 class="panel-title">Edit Profile: ${escapeHtml(selected.shortName)} (${escapeHtml(selected.handle)})</h3>
-            </div>
+        <!-- Roster Items (Card or List View, no extra +New box) -->
+        ${renderRosterItems(selected)}
 
-            <div class="profile-editor-grid">
-              <div class="profile-avatar-col">
-                <span class="avatar-circle avatar-circle--lg" id="profile-avatar-preview">
-                  ${
-                    selected.avatarUrl
+        <!-- Edit Profile Subpanel: always visible, grayed-out/disabled when no agent selected -->
+        <form class="subpanel ${selected ? '' : 'profile-panel--disabled'}" id="edit-profile-form">
+          <div class="panel-header" style="margin-bottom: 12px;">
+            <h3 class="panel-title">
+              ${
+                selected
+                  ? `Edit Profile: ${escapeHtml(selected.shortName)} (${escapeHtml(selected.handle)})`
+                  : `Edit Profile <span class="panel-subtitle">(Pilih agen untuk mengedit)</span>`
+              }
+            </h3>
+            ${
+              selected
+                ? `<button type="button" class="icon-btn icon-btn--sm" id="btn-close-profile" aria-label="Deselect Agent">✕</button>`
+                : ''
+            }
+          </div>
+
+          <div class="profile-editor-grid">
+            <div class="profile-avatar-col">
+              <span class="avatar-circle avatar-circle--lg" id="profile-avatar-preview">
+                ${
+                  selected
+                    ? selected.avatarUrl
                       ? `<img src="${escapeHtml(selected.avatarUrl)}" alt="${escapeHtml(selected.shortName)}" />`
                       : escapeHtml(selected.shortName.slice(0, 2).toUpperCase())
-                  }
-                </span>
-                <input type="file" id="input-upload-pp" accept="image/*" hidden />
-                <button type="button" class="btn btn--sm" id="btn-upload-pp">[Upload PP]</button>
+                    : '--'
+                }
+              </span>
+              <input type="file" id="input-upload-pp" accept="image/*" hidden ${selected ? '' : 'disabled'} />
+              <button type="button" class="btn btn--sm" id="btn-upload-pp" ${selected ? '' : 'disabled'}>[Upload PP]</button>
+            </div>
+
+            <div class="profile-fields-grid">
+              <label class="field-group">
+                <span class="field-label">Name:</span>
+                <input
+                  type="text"
+                  class="input"
+                  name="name"
+                  placeholder="Pilih agen..."
+                  value="${selected ? escapeHtml(selected.name) : ''}"
+                  ${selected ? '' : 'disabled'}
+                />
+              </label>
+
+              <label class="field-group">
+                <span class="field-label">Handle:</span>
+                <input
+                  type="text"
+                  class="input"
+                  name="handle"
+                  placeholder="@Agent"
+                  value="${selected ? escapeHtml(selected.handle) : ''}"
+                  ${selected ? '' : 'disabled'}
+                />
+              </label>
+
+              <label class="field-group">
+                <span class="field-label">Model:</span>
+                <input
+                  type="text"
+                  class="input"
+                  name="model"
+                  placeholder="deepseek-flash"
+                  value="${selected ? escapeHtml(selected.model) : ''}"
+                  ${selected ? '' : 'disabled'}
+                />
+              </label>
+
+              <div class="field-group">
+                <span class="field-label">Thinking:</span>
+                <button
+                  type="button"
+                  class="btn btn--toggle"
+                  id="btn-thinking-toggle"
+                  aria-pressed="${selected && selected.thinking ? 'true' : 'false'}"
+                  ${selected ? '' : 'disabled'}
+                >
+                  [${selected && selected.thinking ? 'ON' : 'OFF'}]
+                </button>
               </div>
 
-              <div class="profile-fields-grid">
-                <label class="field-group">
-                  <span class="field-label">Name:</span>
-                  <input type="text" class="input" name="name" value="${escapeHtml(selected.name)}" />
-                </label>
-
-                <label class="field-group">
-                  <span class="field-label">Handle:</span>
-                  <input type="text" class="input" name="handle" value="${escapeHtml(selected.handle)}" />
-                </label>
-
-                <label class="field-group">
-                  <span class="field-label">Model:</span>
-                  <input type="text" class="input" name="model" value="${escapeHtml(selected.model)}" />
-                </label>
-
-                <div class="field-group">
-                  <span class="field-label">Thinking:</span>
-                  <button
-                    type="button"
-                    class="btn btn--toggle"
-                    id="btn-thinking-toggle"
-                    aria-pressed="${selected.thinking ? 'true' : 'false'}"
-                  >
-                    [${selected.thinking ? 'ON' : 'OFF'}]
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div class="field-group" style="margin-top: 12px;">
-              <label class="field-label" for="soul-prompt">Persona / SOUL Prompt:</label>
-              <textarea id="soul-prompt" class="textarea" name="soulPrompt">${escapeHtml(selected.soulPrompt)}</textarea>
-            </div>
-
-            <div class="flex-row" style="margin-top: 12px; flex-wrap: wrap;">
-              <label class="checkbox-label">
-                <input type="checkbox" name="tool_terminal" ${selected.tools.terminal ? 'checked' : ''} />
-                <span>terminal</span>
-              </label>
-              <label class="checkbox-label">
-                <input type="checkbox" name="tool_read_file" ${selected.tools.read_file ? 'checked' : ''} />
-                <span>read_file</span>
-              </label>
-              <label class="checkbox-label">
-                <input type="checkbox" name="tool_playwright" ${selected.tools.playwright ? 'checked' : ''} />
-                <span>playwright</span>
+              <label class="field-group" style="grid-column: 1 / -1;">
+                <span class="field-label">Character Asset (Virtual Office 2D):</span>
+                <select class="select" name="characterAsset" ${selected ? '' : 'disabled'}>
+                  ${CHARACTER_ASSETS.map(
+                    (asset) => `
+                      <option value="${escapeHtml(asset.id)}" ${(selected?.characterAsset || 'stick-default') === asset.id ? 'selected' : ''}>
+                        ${escapeHtml(asset.label)}
+                      </option>
+                    `
+                  ).join('')}
+                </select>
               </label>
             </div>
+          </div>
 
-            <div class="flex-between" style="margin-top: 14px;">
-              <button type="button" class="btn btn--danger" id="btn-delete-employee">[Delete]</button>
-              <button type="submit" class="btn btn--primary">Save &amp; Sync SOUL.md</button>
-            </div>
-          </form>
-        `
-            : `<div class="subpanel text-sm text-muted">No employee selected. Click [+ Add Employee] to create one.</div>`
-        }
+          <div class="field-group" style="margin-top: 12px;">
+            <label class="field-label" for="soul-prompt">Persona / SOUL Prompt:</label>
+            <textarea
+              id="soul-prompt"
+              class="textarea"
+              name="soulPrompt"
+              placeholder="Pilih agen di atas untuk mengedit Persona / SOUL Prompt..."
+              ${selected ? '' : 'disabled'}
+            >${selected ? escapeHtml(selected.soulPrompt) : ''}</textarea>
+          </div>
+
+          <div class="flex-row" style="margin-top: 12px; flex-wrap: wrap;">
+            <label class="checkbox-label">
+              <input type="checkbox" name="tool_terminal" ${selected?.tools.terminal ? 'checked' : ''} ${selected ? '' : 'disabled'} />
+              <span>terminal</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" name="tool_read_file" ${selected?.tools.read_file ? 'checked' : ''} ${selected ? '' : 'disabled'} />
+              <span>read_file</span>
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" name="tool_playwright" ${selected?.tools.playwright ? 'checked' : ''} ${selected ? '' : 'disabled'} />
+              <span>playwright</span>
+            </label>
+          </div>
+
+          <div class="flex-between" style="margin-top: 14px;">
+            <button type="button" class="btn btn--danger" id="btn-delete-employee" ${selected ? '' : 'disabled'}>[Delete]</button>
+            <button type="submit" class="btn btn--primary" ${selected ? '' : 'disabled'}>Save &amp; Sync SOUL.md</button>
+          </div>
+        </form>
       </section>
 
       <!-- Right Column: Skill Manager -->
@@ -208,12 +315,19 @@ export function renderTeamPage(container) {
     </div>
   `;
 
-  // Add Employee buttons
-  container.querySelector('#btn-add-employee').addEventListener('click', () => addNewEmployee(container));
-  container.querySelector('#btn-roster-new').addEventListener('click', () => addNewEmployee(container));
+  // View Mode Switcher (Card / List)
+  container.querySelectorAll('[data-roster-view]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.rosterViewMode = btn.dataset.rosterView;
+      renderTeamPage(container);
+    });
+  });
 
-  // Roster card select & DM jump
-  container.querySelector('#roster-grid').addEventListener('click', (e) => {
+  // Add Employee button
+  container.querySelector('#btn-add-employee').addEventListener('click', () => addNewEmployee(container));
+
+  // Roster item select (toggle open/close) & DM jump
+  container.querySelector('#roster-container').addEventListener('click', (e) => {
     const dmBtn = e.target.closest('[data-dm-id]');
     if (dmBtn) {
       e.stopPropagation();
@@ -221,18 +335,24 @@ export function renderTeamPage(container) {
       navigateTo('workspace');
       return;
     }
-    const card = e.target.closest('[data-emp-id]');
-    if (card) {
-      state.selectedEmployeeId = card.dataset.empId;
+    const item = e.target.closest('[data-emp-id]');
+    if (item) {
+      const clickedId = item.dataset.empId;
+      state.selectedEmployeeId = state.selectedEmployeeId === clickedId ? null : clickedId;
       renderTeamPage(container);
     }
   });
 
-  // Profile editor handlers
+  // Profile editor handlers (when open)
   if (selected) {
     const form = container.querySelector('#edit-profile-form');
     const thinkingBtn = container.querySelector('#btn-thinking-toggle');
     let thinkingDraft = selected.thinking;
+
+    container.querySelector('#btn-close-profile').addEventListener('click', () => {
+      state.selectedEmployeeId = null;
+      renderTeamPage(container);
+    });
 
     thinkingBtn.addEventListener('click', () => {
       thinkingDraft = !thinkingDraft;
@@ -264,6 +384,7 @@ export function renderTeamPage(container) {
       selected.handle = rawHandle.startsWith('@') ? rawHandle : `@${rawHandle || selected.shortName}`;
       selected.shortName = selected.handle.replace(/^@/, '') || selected.shortName;
       selected.model = String(fd.get('model') || selected.model).trim();
+      selected.characterAsset = String(fd.get('characterAsset') || 'stick-default');
       selected.thinking = thinkingDraft;
       selected.soulPrompt = String(fd.get('soulPrompt') || '');
       selected.tools = {
@@ -285,7 +406,7 @@ export function renderTeamPage(container) {
       }
       const removed = selected.handle;
       state.employees = state.employees.filter((e) => e.id !== selected.id);
-      state.selectedEmployeeId = state.employees[0].id;
+      state.selectedEmployeeId = null;
       addActivityLog(`[Team] Deleted employee ${removed}`);
       showToast(`Deleted ${removed}`);
       renderTeamPage(container);
