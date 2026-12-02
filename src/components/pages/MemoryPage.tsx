@@ -1,8 +1,20 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import {
+  Calendar,
+  FolderTree,
+  Network,
+  Search,
+  ChevronDown,
+  ChevronRight,
+  Folder,
+  FileText,
+  Pencil,
+  Eye,
+  Save,
+} from 'lucide-react';
 import { useWorkspace } from '@/context/WorkspaceContext';
-import { SplitCtaButton } from '@/components/ui/Primitives';
 
 const FOLDERS = [
   { key: '00-Inbox', label: '00-Inbox' },
@@ -11,7 +23,7 @@ const FOLDERS = [
   { key: '03-Knowledge', label: '03-Knowledge' },
 ];
 
-const GRAPH_NODE_COLORS = ['#0038ff', '#ff5f04', '#ff77cd', '#fee897', '#c0deee', '#16a34a'];
+const GRAPH_NODE_COLORS = ['#e8bd72', '#c85332', '#34d399', '#818cf8', '#38bdf8', '#f59e0b'];
 
 function renderInlineFormatted(text: string): React.ReactNode[] {
   const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
@@ -22,9 +34,11 @@ function renderInlineFormatted(text: string): React.ReactNode[] {
           key={idx}
           className="mono"
           style={{
-            background: '#fee897',
-            padding: '1px 5px',
-            fontSize: '0.82em',
+            background: 'var(--amber-tint)',
+            color: 'var(--amber-ink)',
+            padding: '1px 6px',
+            borderRadius: 3,
+            fontSize: '0.84em',
           }}
         >
           {part.slice(1, -1)}
@@ -111,7 +125,7 @@ export function MemoryPage() {
       },
     }));
     addActivityLog(`[Memory] Saved & synced ${state.activeNotePath}`);
-    showToast(`Saved & synced ${state.activeNotePath}`);
+    showToast(`Tersimpan: ${state.activeNotePath}`);
   };
 
   const handleOpenCalendarDay = (day: number) => {
@@ -136,7 +150,7 @@ export function MemoryPage() {
             },
           },
     }));
-    if (!exists) showToast(`Created daily note ${path}`);
+    if (!exists) showToast(`Daily note dibuat: ${path}`);
   };
 
   const graphPositions = [
@@ -157,45 +171,61 @@ export function MemoryPage() {
 
   return (
     <div className="grid-2col grid-2col--memory">
-      {/* Left Column: Memory Explorer */}
-      <div className="col-stack">
-        <section className="panel" style={{ flex: 1 }}>
-          <div className="panel-header">
-            <h2 className="panel-title">Memory Explorer</h2>
+      {/* Left Column: Dark Sanctum Astrolabe Explorer & Constellation Graph */}
+      <section className="astrolabe-plate">
+        <div className="astrolabe-head">
+          <h2 className="astrolabe-title">Memory Explorer</h2>
+          <span className="seal-tag seal-tag--sanctum">Obsidian</span>
+        </div>
+
+        <div className="vellum-body" style={{ flex: 1 }}>
+          <div className="segmented segmented--sanctum segmented--full" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={state.memoryTab === 'calendar'}
+              className={`segmented-item ${state.memoryTab === 'calendar' ? 'is-active' : ''}`}
+              onClick={() => setState((prev) => ({ ...prev, memoryTab: 'calendar' }))}
+            >
+              <Calendar size={14} strokeWidth={1.8} />
+              <span>Calendar</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={state.memoryTab === 'tree'}
+              className={`segmented-item ${state.memoryTab === 'tree' ? 'is-active' : ''}`}
+              onClick={() => setState((prev) => ({ ...prev, memoryTab: 'tree' }))}
+            >
+              <FolderTree size={14} strokeWidth={1.8} />
+              <span>Tree</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={state.memoryTab === 'graph'}
+              className={`segmented-item ${state.memoryTab === 'graph' ? 'is-active' : ''}`}
+              onClick={() => setState((prev) => ({ ...prev, memoryTab: 'graph' }))}
+            >
+              <Network size={14} strokeWidth={1.8} />
+              <span>Graph</span>
+            </button>
           </div>
 
-          <div className="segmented-tabs" role="tablist">
-            {(['calendar', 'tree', 'graph'] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                className={`segmented-tab ${state.memoryTab === tab ? 'is-active' : ''}`}
-                onClick={() => setState((prev) => ({ ...prev, memoryTab: tab }))}
-              >
-                {tab === 'calendar'
-                  ? '[ Calendar ]'
-                  : tab === 'tree'
-                    ? '[ Folder Tree ]'
-                    : '[ Visual Graph ]'}
-              </button>
-            ))}
+          <div className="input-with-icon">
+            <Search size={15} strokeWidth={1.8} />
+            <input
+              type="search"
+              className="input input--sanctum"
+              placeholder="Search memory..."
+              value={state.memorySearch}
+              onChange={(e) => setState((prev) => ({ ...prev, memorySearch: e.target.value }))}
+            />
           </div>
 
-          <input
-            type="search"
-            className="input"
-            placeholder="Search memory..."
-            value={state.memorySearch}
-            onChange={(e) => setState((prev) => ({ ...prev, memorySearch: e.target.value }))}
-          />
-
-          {/* Explorer Tab Content */}
-          <div>
+          <div style={{ flex: 1 }}>
             {state.memoryTab === 'tree' && (
               <div className="tree-container">
-                <div className="text-xs text-muted" style={{ padding: '2px 6px' }}>
-                  Directory
-                </div>
                 <button
                   type="button"
                   className="tree-folder-btn"
@@ -209,9 +239,14 @@ export function MemoryPage() {
                     }))
                   }
                 >
-                  <span>
-                    {state.expandedFolders['obsidian-vault'] ? '▾' : '▸'}{' '}
-                    <strong>obsidian-vault</strong>
+                  <span className="flex-row">
+                    {state.expandedFolders['obsidian-vault'] ? (
+                      <ChevronDown size={14} strokeWidth={2} />
+                    ) : (
+                      <ChevronRight size={14} strokeWidth={2} />
+                    )}
+                    <Folder size={15} strokeWidth={1.8} color="var(--brass-bright)" />
+                    <strong style={{ color: 'var(--sanctum-ink)' }}>obsidian-vault</strong>
                   </span>
                 </button>
 
@@ -245,20 +280,26 @@ export function MemoryPage() {
                               }))
                             }
                           >
-                            <span>
-                              {isOpen ? '▾' : '▸'} {folder.label}
+                            <span className="flex-row">
+                              {isOpen ? (
+                                <ChevronDown size={13} strokeWidth={2} />
+                              ) : (
+                                <ChevronRight size={13} strokeWidth={2} />
+                              )}
+                              <Folder size={14} strokeWidth={1.8} />
+                              <span>{folder.label}</span>
                             </span>
-                            <span className="text-xs text-muted">{notes.length}</span>
+                            <span className="text-xs text-sanctum-muted tabular">{notes.length}</span>
                           </button>
 
                           {isOpen && (
                             <div className="tree-children">
                               {notes.length === 0 ? (
                                 <span
-                                  className="text-xs text-muted"
+                                  className="text-xs text-sanctum-muted"
                                   style={{ padding: '4px 8px' }}
                                 >
-                                  (empty)
+                                  Kosong
                                 </span>
                               ) : (
                                 notes.map(([path, note]) => (
@@ -270,8 +311,13 @@ export function MemoryPage() {
                                       setState((prev) => ({ ...prev, activeNotePath: path }))
                                     }
                                   >
-                                    <span>{note.name}</span>
-                                    {path === state.activeNotePath && <span>●</span>}
+                                    <span className="flex-row">
+                                      <FileText size={13} strokeWidth={1.8} />
+                                      <span>{note.name}</span>
+                                    </span>
+                                    {path === state.activeNotePath && (
+                                      <span className="jewel jewel--brass" />
+                                    )}
                                   </button>
                                 ))
                               )}
@@ -290,7 +336,7 @@ export function MemoryPage() {
                 className="graph-svg"
                 viewBox="0 0 280 220"
                 xmlns="http://www.w3.org/2000/svg"
-                aria-label="Visual Note Graph"
+                aria-label="Constellation Note Graph"
               >
                 {graphEdges
                   .filter(([a, b]) => noteEntries[a] && noteEntries[b])
@@ -301,9 +347,9 @@ export function MemoryPage() {
                       y1={graphPositions[a].y}
                       x2={graphPositions[b].x}
                       y2={graphPositions[b].y}
-                      stroke="#101010"
-                      strokeWidth="1.4"
-                      strokeDasharray="3 2"
+                      stroke="rgba(212, 162, 83, 0.45)"
+                      strokeWidth="1.2"
+                      strokeDasharray="3 3"
                     />
                   ))}
                 {noteEntries.slice(0, graphPositions.length).map((path, i) => {
@@ -320,18 +366,18 @@ export function MemoryPage() {
                       <circle
                         cx={p.x}
                         cy={p.y}
-                        r={active ? 11 : 8}
+                        r={active ? 11 : 7.5}
                         fill={fill}
-                        stroke="#101010"
-                        strokeWidth={active ? 2.4 : 1.5}
+                        stroke={active ? '#ffffff' : '#091318'}
+                        strokeWidth={active ? 2.2 : 1.5}
                       />
                       <text
                         x={p.x}
                         y={p.y + 22}
                         textAnchor="middle"
                         fontSize="9"
-                        fontWeight={active ? 800 : 600}
-                        fill="#101010"
+                        fontWeight={active ? 700 : 500}
+                        fill="#f3ede0"
                       >
                         {label}
                       </text>
@@ -342,81 +388,100 @@ export function MemoryPage() {
             )}
 
             {state.memoryTab === 'calendar' && (
-              <p className="text-xs text-muted">
-                Pilih tanggal pada kalender di bawah untuk membuka atau membuat Daily Note.
+              <p className="text-xs text-sanctum-muted">
+                Klik tanggal pada kalender di bawah untuk membuka atau membuat Daily Note baru.
               </p>
             )}
           </div>
-
-          {/* Calendar Widget (Dec 2026) */}
-          <div className="subpanel">
-            <div className="flex-between">
-              <strong className="text-sm">Calendar (Dec 2026)</strong>
-              <span className="text-xs text-muted">Click date</span>
-            </div>
-            <div className="calendar-grid">
-              <span className="calendar-day calendar-day--empty" />
-              <span className="calendar-day calendar-day--empty" />
-              {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => {
-                const padded = String(day).padStart(2, '0');
-                const notePath = `01-Daily/2026-12-${padded}.md`;
-                const hasNote = Boolean(state.vaultNotes[notePath]);
-                const isActive = state.activeNotePath === notePath;
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    className={`calendar-day ${hasNote ? 'has-note' : ''} ${isActive ? 'is-active' : ''}`}
-                    onClick={() => handleOpenCalendarDay(day)}
-                    title={hasNote ? `Open ${notePath}` : `Create ${notePath}`}
-                  >
-                    {day}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      </div>
-
-      {/* Right Column: Markdown Editor / Viewer */}
-      <section className="panel" style={{ padding: 0, overflow: 'hidden' }}>
-        <div className="panel-header" style={{ padding: '14px 16px 0' }}>
-          <h2 className="panel-title">Markdown Editor / Viewer</h2>
         </div>
 
-        <div className="panel-header" style={{ padding: '8px 16px 12px' }}>
-          <span className="mono text-sm">
-            <strong>{state.activeNotePath}</strong>
-          </span>
+        {/* Calendar Section */}
+        <div
+          style={{
+            padding: '14px 18px',
+            borderTop: '1px solid var(--brass-line)',
+          }}
+        >
+          <div className="flex-between">
+            <strong className="text-sm" style={{ fontFamily: 'var(--font-crest)', color: 'var(--brass-bright)' }}>
+              December 2026
+            </strong>
+            <span className="text-xs text-sanctum-muted">Pilih tanggal</span>
+          </div>
+          <div className="calendar-grid">
+            <span className="calendar-day calendar-day--empty" />
+            <span className="calendar-day calendar-day--empty" />
+            {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => {
+              const padded = String(day).padStart(2, '0');
+              const notePath = `01-Daily/2026-12-${padded}.md`;
+              const hasNote = Boolean(state.vaultNotes[notePath]);
+              const isActive = state.activeNotePath === notePath;
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  className={`calendar-day ${hasNote ? 'has-note' : ''} ${isActive ? 'is-active' : ''}`}
+                  onClick={() => handleOpenCalendarDay(day)}
+                  title={hasNote ? `Open ${notePath}` : `Create ${notePath}`}
+                >
+                  {day}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Right Column: Warm Vellum Manuscript Folio */}
+      <section className="vellum-folio">
+        <div className="vellum-head">
           <div className="flex-row">
-            <button
-              type="button"
-              className={`btn btn--sm ${state.memoryViewMode === 'edit' ? 'btn--primary' : ''}`}
-              onClick={() => setState((prev) => ({ ...prev, memoryViewMode: 'edit' }))}
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              className={`btn btn--sm ${state.memoryViewMode === 'preview' ? 'btn--primary' : ''}`}
-              onClick={() => {
-                setState((prev) => ({
-                  ...prev,
-                  memoryViewMode: 'preview',
-                  vaultNotes: {
-                    ...prev.vaultNotes,
-                    [prev.activeNotePath]: {
-                      ...prev.vaultNotes[prev.activeNotePath],
-                      content: draftContent,
+            <FileText size={16} strokeWidth={1.8} color="var(--copper)" />
+            <span className="mono text-sm" style={{ fontWeight: 700 }}>
+              {state.activeNotePath}
+            </span>
+          </div>
+
+          <div className="flex-row">
+            <div className="segmented" role="group" aria-label="Editor View">
+              <button
+                type="button"
+                className={`segmented-item ${state.memoryViewMode === 'edit' ? 'is-active' : ''}`}
+                onClick={() => setState((prev) => ({ ...prev, memoryViewMode: 'edit' }))}
+              >
+                <Pencil size={13} strokeWidth={1.8} />
+                <span>Edit</span>
+              </button>
+              <button
+                type="button"
+                className={`segmented-item ${state.memoryViewMode === 'preview' ? 'is-active' : ''}`}
+                onClick={() => {
+                  setState((prev) => ({
+                    ...prev,
+                    memoryViewMode: 'preview',
+                    vaultNotes: {
+                      ...prev.vaultNotes,
+                      [prev.activeNotePath]: {
+                        ...prev.vaultNotes[prev.activeNotePath],
+                        content: draftContent,
+                      },
                     },
-                  },
-                }));
-              }}
+                  }));
+                }}
+              >
+                <Eye size={13} strokeWidth={1.8} />
+                <span>Preview</span>
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className="guild-btn guild-btn--copper guild-btn--sm"
+              onClick={handleSaveNote}
             >
-              Preview
+              <Save size={13} strokeWidth={1.9} />
+              <span>Save &amp; Sync</span>
             </button>
-            <SplitCtaButton icon="→" label="Save & Sync" onClick={handleSaveNote} />
           </div>
         </div>
 
@@ -430,9 +495,16 @@ export function MemoryPage() {
           <MarkdownPreview content={draftContent} />
         )}
 
-        <div className="flex-between text-xs text-muted" style={{ padding: '10px 16px' }}>
-          <span>
-            {charLabel} | last synced {activeNote.lastSynced}
+        <div
+          className="flex-between text-xs text-muted"
+          style={{
+            padding: '10px 18px',
+            borderTop: '1px solid var(--vellum-line)',
+            background: 'var(--vellum-well)',
+          }}
+        >
+          <span className="tabular">
+            {charLabel}, synced {activeNote.lastSynced}
           </span>
           <span className="mono">~/obsidian-vault/</span>
         </div>

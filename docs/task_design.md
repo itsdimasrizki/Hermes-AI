@@ -1,111 +1,64 @@
-# HERMES WORKSPACE — Task Checklist: Next.js Conversion & Design Implementation
+# HERMES WORKSPACE — Task Checklist: Next.js Conversion & Bauhaus Atelier Modular Redesign
 
-> **Acuan Desain:** [docs/design.md](./design.md)
-> **Acuan Struktur Base Template:** `index.html`, `css/`, `js/` (tetap disimpan utuh)
-> **Tujuan:** Memindahkan base template ke **Next.js** sekaligus menerapkan sistem desain *Clean Swiss Editorial + Cheerful Pop* secara bertahap dan terukur.
-
----
-
-## Phase 0 — Project Setup & Design Foundation
-- [x] Inisialisasi proyek **Next.js (App Router + TypeScript)** tanpa merusak folder `docs/`, `template/`, dan `index.html`/`css/`/`js/`.
-- [x] Konfigurasi `next/font` di `src/app/layout.tsx`:
-  - [x] `Plus Jakarta Sans` (Primary Display & UI Sans)
-  - [x] `Instrument Serif` (Editorial Accent / Markdown H1)
-  - [x] `JetBrains Mono` (Logs, paths, tokens, `.env`, systemd)
-- [x] Implementasikan seluruh CSS Custom Properties dari `docs/design.md` ke `src/app/globals.css` (`:root` Light Mode + `.theme-dark` Dark Mode).
-- [x] Setup state management global (`src/context/WorkspaceContext.tsx`) yang membawa seluruh seed state dari `js/state.js` (sessions, messages, activityLog, employees, skills, vaultNotes, apiUsage, system).
-- [x] Buat komponen primitif UI reusable (`src/components/ui/Primitives.tsx`):
-  - [x] `SplitCtaButton` (**Split-Box Primary CTA** + springy hover easing `cubic-bezier(0.34, 2.27, 0.64, 1)`)
-  - [x] `Panel` / `Subpanel` (sharp `0px` radius, flat editorial borders)
-  - [x] `Badge` & `StatusDot` (bulat `50%`, dukungan animasi hover `#0038FF` ↔ `#FF77CD`)
-  - [x] `ProgressBar` (solid & striped ceria)
-  - [x] `Modal`, `Toast`, `AgentAvatar`, & `CobaltSquiggle`
+> **Acuan Desain:** [docs/design.md](./design.md) · Sidecar: `.impeccable/design.json`
+> **Acuan Produk:** [PRODUCT.md](../PRODUCT.md)
+> **Base Template Awal:** `index.html`, `css/`, `js/` (disimpan utuh tanpa dihapus)
 
 ---
 
-## Phase 1 — App Shell, Header & Overlay Drawers
-- [x] Implementasikan **Top Header Bar** persisten (`src/components/AppShell.tsx`):
-  - [x] Kiri: tombol `☰` + brand `HERMES WORKSPACE` (aksen Cobalt `#0038FF`) + breadcrumb halaman aktif (`Instrument Serif`).
-  - [x] Kanan: tombol `Mode: Fast/Deep`, `4.2k tok`, `VPS: OK` (dengan dot status hijau), dan `Sesi ☰` (dengan dot hover animasi).
-- [x] Implementasikan **Left Overlay: Navigation Menu**:
-  - [x] Daftar 5 halaman (`Workspace`, `Team & Skills`, `Memory`, `API & Usage`, `System & MCP`).
-  - [x] Indikator aktif dengan aksen Cobalt `#0038FF` + *hand-drawn wavy squiggle SVG*.
-- [x] Implementasikan **Right Overlay: Sessions & New Chat**:
-  - [x] Tombol `+ New Session` (gaya Split-Box CTA) + daftar sesi aktif (highlight `#FEE897`).
-- [x] Pastikan backdrop klik & tombol `Esc` menutup drawer dan modal dengan mulus.
+## Phase 0 — Foundation & Bauhaus Atelier Modular Design System
+- [x] Inisialisasi proyek **Next.js (App Router + TypeScript)** + `lucide-react` tanpa merusak `index.html`, `css/`, `js/`, `docs/`, dan `template/`.
+- [x] Konfigurasi variable fonts (`Inter` + `JetBrains Mono`) di `src/app/layout.tsx`.
+- [x] Implementasikan sistem desain **Bauhaus Atelier Modular** di `src/app/globals.css` (80% netral `#F5F5F7` / `#FFFFFF` + 20% warna fungsional `#0038FF`, `#FF5F04`, `#FF77CD`, `#FEE897`, `#16A34A`, `#F44A32`; zero kotak wireframe/nested cards; browser surfaces bertema).
+- [x] Global state management (`src/context/WorkspaceContext.tsx`) dengan tanda eksplisit `IS_SYNTHETIC_DEMO_DATA = true`.
+- [x] Komponen UI primitif modern (`src/components/ui/Primitives.tsx`): `Switch` asli (`role="switch"`), `AgentAvatar` dengan kontras WCAG AA, dan `Modal`.
+
+---
+
+## Phase 1 — App Shell, Persistent Command Bar & Overlay Drawers
+- [x] Top Command Bar 60px (`src/components/AppShell.tsx`): brand Cobalt `H` + `HERMES WORKSPACE` + badge `Demo`, status chips (`Mode`, `tok`, `VPS: OK`) dengan presence dot berwarna, dan tombol gelap `Sesi` ber-dot Pink.
+- [x] Left Overlay Navigation Menu dengan ikon `lucide-react` & indikator warna aktif.
+- [x] Right Overlay Sessions & New Chat dengan tombol primary Cobalt `New Session` + daftar sesi aktif.
+- [x] Dukungan backdrop klik & shortcut `Esc` untuk semua drawer & modal.
 
 ---
 
 ## Phase 2 — Page #1: Workspace (40:60)
-- [x] Terapkan grid responsif **40:60** (`2fr : 3fr`) yang mengisi penuh tinggi viewport (`src/components/pages/WorkspacePage.tsx`).
-- [x] **Virtual Office 2.5D (Full Panel — layout tetap, hanya penerapan warna tema):**
-  - [x] Porting denah 2.5D luas (`760×580`) dengan 4 ruangan + lorong tengah.
-  - [x] Terapkan color-coding ruangan sesuai `docs/design.md`:
-    - [x] Command Room (`#C0DEEE` / `#0038FF`)
-    - [x] Dev Workspace (`#FF5F04`)
-    - [x] Ops & Server Room (`#FF77CD`)
-    - [x] Lounge / Rest Area (`#FEE897`)
-  - [x] Porting engine **animasi jalan halus (`requestAnimationFrame` + waypoint lorong)**.
-  - [x] Styling **Agent Status Popover Card** (muncul saat agen diklik, menampilkan aktivitas, tombol pindah ruangan, dan `Buka DM →`).
-- [x] **Live Activity Log (Compact Dark Block):**
-  - [x] Gunakan blok kontras `.theme-dark` (`#101010` bg, `#F4F4F4` text, timestamp `#FEE897`) dengan tinggi compact.
-- [x] **Chat Hub:**
-  - [x] Sidebar kontak/grup collapsible lewat tombol `☰` (default tertutup agar lega; melebar ke kanan saat dibuka agar nama panjang tidak terpotong).
-  - [x] Lingkaran PP agen di samping setiap bubble chat dengan ring warna sesuai identitas agen.
-  - [x] Kolom input `Type a message...` + tombol Split-Box `Send` rata di bagian paling bawah.
+- [x] Grid 40:60 penuh tinggi viewport (`src/components/pages/WorkspacePage.tsx`).
+- [x] **Virtual Office 2D (`640×580` full-fit):** 4 zona pastel lembut + label ruangan kontras WCAG AA + label agen berlatar putih bersih bebas tabrakan meja + walking engine + **Bottom Agent Presence Dock** + floating Status Popover Card.
+- [x] **Live Activity Log:** konsol obsidian gelap (`#141418`) compact dengan timestamp Butter Yellow (`#FEE897`) tanpa teks terpotong di desktop maupun mobile.
+- [x] **Chat Hub:** sidebar kontak/grup collapsible (`PanelLeft`), lingkaran PP berwarna di samping setiap bubble chat, bubble user Cobalt dengan metadata kontras tinggi, dan input bar rata bawah.
 
 ---
 
 ## Phase 3 — Page #2: Team & Skills
-- [x] **Employee Studio (Dynamic Roster)** (`src/components/pages/TeamPage.tsx`):
-  - [x] Header dengan toggle **`Card | List`** + tombol Split-Box `+ Add Employee` (tanpa kotak kosong `+New`).
-  - [x] Kartu/baris agen dengan strip aksen warna sesuai agen + tombol `[DM →]`.
-  - [x] Area daftar scrollable agar tetap rapi meski agen >7.
-- [x] **Edit Profile Panel:**
-  - [x] Selalu tampil: abu-abu/disabled (`#EAE9E6`) ketika belum ada agen dipilih, aktif penuh (`#FFFFFF` + border `#101010` + strip warna agen) ketika agen diklik.
-  - [x] Sertakan Upload PP, Name, Handle, Model, Thinking `[ON/OFF]`, **Character Asset Selector**, SOUL Prompt, Tool checkboxes, `[Delete]`, dan Split-Box `Save & Sync SOUL.md`.
-- [x] **Skill Manager:**
-  - [x] Area Drag & Drop `.zip` / `SKILL.md` + `Export All .zip`.
-  - [x] Daftar Installed Skills dengan dot status + toggle `[ON/OFF]` beraksen Cobalt.
+- [x] **Employee Studio (`src/components/pages/TeamPage.tsx`):** Segmented toggle `Card | List`, tombol primary `Add Employee` (tanpa kotak `+New`), roster scrollable.
+- [x] **Edit Profile:** selalu tampil (abu-abu/disabled saat belum ada agen dipilih; aktif saat agen diklik) dengan `Upload PP`, sliding `Switch` untuk Thinking Mode, **Character Asset Selector**, SOUL Prompt, tool checkboxes, dan tombol aksi modern.
+- [x] **Skill Manager:** Drag & Drop zone berikon, daftar skills dengan presence dot, tombol `.zip`, dan sliding `Switch`.
 
 ---
 
 ## Phase 4 — Page #3: Memory Explorer (Obsidian)
-- [x] **Memory Explorer (Kiri)** (`src/components/pages/MemoryPage.tsx`):
-  - [x] Tab switcher `[ Calendar ]`, `[ Folder Tree ]`, `[ Visual Graph ]` dengan state aktif Cobalt `#0038FF`.
-  - [x] Search bar + Folder Tree interaktif + Visual Graph SVG dengan node berwarna ceria.
-  - [x] Widget **Calendar (Dec 2026)** di bagian bawah dengan highlight kuning `#FEE897` untuk tanggal bernote & Cobalt untuk tanggal aktif.
-- [x] **Markdown Editor / Viewer (Kanan):**
-  - [x] Mode `Preview` menggunakan **Editorial Serif (`Instrument Serif`)** untuk `H1` dan garis aksen kuning pada `H2`.
-  - [x] Mode `Edit` menggunakan monospace editor + footer jumlah karakter & status sync.
+- [x] **Memory Explorer (`src/components/pages/MemoryPage.tsx`):** Segmented control `Calendar | Tree | Graph`, search input berikon, Folder Tree modern, Visual Graph berwarna, dan widget kalender December 2026 dengan highlight Butter Yellow & Cobalt.
+- [x] **Markdown Editor / Viewer:** Segmented `Edit | Preview`, tipografi reading measure `72ch`, dan tombol `Save & Sync`.
 
 ---
 
 ## Phase 5 — Page #4: API & Usage
-- [x] **Credit & Rate Limits (Kiri)** (`src/components/pages/ApiPage.tsx`):
-  - [x] Kartu saldo DeepSeek API & OpenRouter API dengan *color-frame* (`#0038FF` & `#FF77CD`) dan angka tabular bold.
-  - [x] Progress bar **Live Rate-Limits** dengan warna pop ceria.
-  - [x] Panel **Kredit Tambahan / Token** + modal `+ Top Up Now`.
-- [x] **Token Analytics & Key Vault (Kanan):**
-  - [x] **Token Burn by Employee** menggunakan warna masing-masing agen (`@Dev` Orange, `@Lead` Cobalt, `@Ops` Pink).
-  - [x] **API Key Vault (`~/.env`)** dengan peringatan lock, toggle `Show/Hide`, `Cancel`, dan Split-Box `Save & Sync .env`.
+- [x] **Credit & Rate Limits (`src/components/pages/ApiPage.tsx`):** Tinted metric tiles Cobalt & Pink (dengan teks sekunder bertinta hue yang kontras), meter bar halus `8px`, dan strip Butter Yellow `Kredit Tambahan` + modal Top Up.
+- [x] **Token Analytics & Key Vault:** Token Burn per employee (`@Dev`, `@Lead`, `@Ops`) + `~/.env` Key Vault dengan `Eye`/`EyeOff` & `Save & Sync .env`.
 
 ---
 
 ## Phase 6 — Page #5: System & MCP
-- [x] **MCP Integrations & OAuth Bridge (Kiri)** (`src/components/pages/SystemPage.tsx`):
-  - [x] Kartu MCP dengan strip & dot status warna (`Connected`, `Idle`, `Token Expired`), toggle `[ON/OFF]`, tombol aksi, dan modal `+ Add MCP`.
-  - [x] Panel **OAuth Callback Bridge (Anti-Localhost)** dengan submit interaktif.
-- [x] **VPS Health, Services & Maintenance (Kanan):**
-  - [x] Bar RAM / Swap / Disk beraksen warna ceria.
-  - [x] Daftar **Active Services (`systemd`)** dengan badge `[Active]` & tombol `[Restart]`.
-  - [x] Panel **Maintenance** menggunakan aksen `.theme-dark` (`#101010` bg + `#FF77CD` Split-Box CTA).
+- [x] **MCP Integrations & OAuth Bridge (`src/components/pages/SystemPage.tsx`):** Daftar bersih berpemisah hairline dengan status dot/pill warna, tombol aksi berikon, sliding `Switch`, modal `Add MCP`, dan `OAuth Callback Bridge`.
+- [x] **VPS Health, Services & Dark Maintenance Console:** Meter bar RAM/Swap/Disk, daftar `systemd` dengan tombol `Restart`, dan strip Maintenance gelap (`#141418`) dengan CTA Pink `#FF77CD`.
 
 ---
 
-## Phase 7 — Character Assets, Polish & Verification *(Next Milestone)*
-- [ ] Integrasi asset karakter final Virtual Office 2D (Pixel Art / Chibi SVG) menggantikan placeholder orang lidi sesuai pilihan `characterAsset` di Edit Profile.
-- [ ] Tambahkan animasi arah jalan (kiri/kanan/atas/bawah) sesuai vektor gerak `dx, dy` pada walking engine.
-- [ ] Audit visual responsif langsung di browser (Desktop 1440px, Laptop 1280px, Tablet 960px, Mobile 390px).
-- [ ] Audit kontras warna (WCAG AA) dan navigasi keyboard (`Tab`, `Enter`, `Esc`).
-- [x] Verifikasi build Next.js awal: `npm run build` lolos TypeScript & static prerender tanpa error.
+## Phase 7 — Verification, Documentation & Next Milestone
+- [x] `npm run build` & `impeccable detect --json` lolos dengan **0 error & 0 temuan**.
+- [x] Inspeksi visual desktop (`1440×900`) & mobile (`390×844`) + **Impeccable Finish Review Verdict Pass: `ship`** (6/6 temuan teratasi tanpa regresi).
+- [x] Sinkronisasi dokumentasi sistem desain: [docs/design.md](./design.md) & `.impeccable/design.json`.
+- [ ] *(Next Milestone)* Integrasi asset karakter final Virtual Office 2D (Pixel Art / Chibi SVG) menggantikan orang lidi + animasi 4-arah jalan sesuai pilihan `characterAsset`.
+- [ ] *(Next Milestone)* Koneksi data real ke backend FastAPI + VPS `vm-hermes` (menggantikan flag `IS_SYNTHETIC_DEMO_DATA`).

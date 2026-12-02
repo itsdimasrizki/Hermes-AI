@@ -3,7 +3,12 @@
 import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
 import type { HermesState, ToastItem, AgentMotion, PageKey } from '@/types/hermes';
 
-export const AGENT_ACCENTS = ['#0038ff', '#ff5f04', '#ff77cd', '#d97706', '#0284c7'];
+export const AGENT_ACCENTS = ['#c48b31', '#c85332', '#1e7a68', '#5a4fcf', '#2d6a9f'];
+
+/**
+ * Synthetic client-side demonstration seed data until FastAPI + vm-hermes backend is wired.
+ */
+export const IS_SYNTHETIC_DEMO_DATA = true;
 
 const INITIAL_STATE: HermesState = {
   currentPage: 'workspace',
@@ -118,7 +123,7 @@ const INITIAL_STATE: HermesState = {
       model: 'deepseek-reasoner',
       thinking: true,
       characterAsset: 'stick-default',
-      accentColor: '#0038ff',
+      accentColor: '#c48b31',
       soulPrompt: 'Koordinasikan tugas antar agen secara ringkas dan terstruktur...',
       tools: { terminal: false, read_file: true, playwright: false },
       status: 'Working',
@@ -135,7 +140,7 @@ const INITIAL_STATE: HermesState = {
       model: 'deepseek-flash',
       thinking: true,
       characterAsset: 'stick-default',
-      accentColor: '#ff5f04',
+      accentColor: '#c85332',
       soulPrompt: 'Jawab langsung ke kode...',
       tools: { terminal: true, read_file: true, playwright: false },
       status: 'Working',
@@ -152,7 +157,7 @@ const INITIAL_STATE: HermesState = {
       model: 'deepseek-flash',
       thinking: false,
       characterAsset: 'stick-default',
-      accentColor: '#ff77cd',
+      accentColor: '#1e7a68',
       soulPrompt: 'Kelola vault Obsidian, catatan harian, dan automasi backup...',
       tools: { terminal: true, read_file: true, playwright: true },
       status: 'Syncing',

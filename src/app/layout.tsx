@@ -1,32 +1,29 @@
 import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans, Instrument_Serif, JetBrains_Mono } from 'next/font/google';
+import { Marcellus, Karla, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 
-const plusJakarta = Plus_Jakarta_Sans({
+const marcellus = Marcellus({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
-  variable: '--font-sans',
+  weight: '400',
+  variable: '--font-display',
   display: 'swap',
 });
 
-const instrumentSerif = Instrument_Serif({
+const karla = Karla({
   subsets: ['latin'],
-  weight: ['400'],
-  style: ['normal', 'italic'],
-  variable: '--font-serif',
+  variable: '--font-sans',
   display: 'swap',
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
   variable: '--font-mono',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'HERMES WORKSPACE',
-  description: 'Hermes AI Multi-Agent Workspace — Clean Swiss Editorial + Cheerful Pop Design',
+  title: 'Hermes — Automata & Dispatch Sanctum',
+  description: 'Personal multi-agent AI atelier and command sanctum',
 };
 
 export default function RootLayout({
@@ -37,7 +34,7 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${plusJakarta.variable} ${instrumentSerif.variable} ${jetbrainsMono.variable}`}
+      className={`${marcellus.variable} ${karla.variable} ${jetbrainsMono.variable}`}
     >
       <body>{children}</body>
     </html>

@@ -1,21 +1,39 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import {
+  Menu,
+  X,
+  Plus,
+  Compass,
+  Users,
+  BookOpen,
+  Coins,
+  Cpu,
+  MessageSquare,
+  PanelRight,
+  Check,
+} from 'lucide-react';
 import { useWorkspace, formatTokenCount } from '@/context/WorkspaceContext';
 import type { PageKey } from '@/types/hermes';
-import { CobaltSquiggle, SplitCtaButton } from '@/components/ui/Primitives';
+import { HermesWingedSeal, CelestialAstrolabe } from '@/components/ui/Primitives';
 import { WorkspacePage } from '@/components/pages/WorkspacePage';
 import { TeamPage } from '@/components/pages/TeamPage';
 import { MemoryPage } from '@/components/pages/MemoryPage';
 import { ApiPage } from '@/components/pages/ApiPage';
 import { SystemPage } from '@/components/pages/SystemPage';
 
-const NAV_ITEMS: Array<{ key: PageKey; label: string; breadcrumb: string }> = [
-  { key: 'workspace', label: 'Workspace', breadcrumb: '' },
-  { key: 'team', label: 'Team & Skills', breadcrumb: '/ Team & Skills' },
-  { key: 'memory', label: 'Memory', breadcrumb: '/ Memory' },
-  { key: 'api', label: 'API & Usage', breadcrumb: '/ API & Usage' },
-  { key: 'system', label: 'System & MCP', breadcrumb: '/ System & MCP' },
+const NAV_ITEMS: Array<{
+  key: PageKey;
+  label: string;
+  accent: string;
+  Icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
+}> = [
+  { key: 'workspace', label: 'Workspace', accent: '#e8bd72', Icon: Compass },
+  { key: 'team', label: 'Team & Skills', accent: '#c85332', Icon: Users },
+  { key: 'memory', label: 'Memory', accent: '#34d399', Icon: BookOpen },
+  { key: 'api', label: 'API & Usage', accent: '#e8bd72', Icon: Coins },
+  { key: 'system', label: 'System & MCP', accent: '#38bdf8', Icon: Cpu },
 ];
 
 export function AppShell() {
@@ -37,11 +55,11 @@ export function AppShell() {
     setOpenDrawer('none');
   };
 
-  const handleToggleMode = () => {
-    const nextMode = state.mode === 'Fast' ? 'Deep' : 'Fast';
-    setState((prev) => ({ ...prev, mode: nextMode }));
-    addActivityLog(`[Mode] Switched inference mode to ${nextMode}`);
-    showToast(`Mode switched to ${nextMode}`);
+  const handleSetMode = (mode: 'Fast' | 'Deep') => {
+    if (state.mode === mode) return;
+    setState((prev) => ({ ...prev, mode }));
+    addActivityLog(`[Mode] Switched inference mode to ${mode}`);
+    showToast(`Mode aktif: ${mode}`);
   };
 
   const handleSelectSession = (sessionId: string) => {
@@ -52,7 +70,7 @@ export function AppShell() {
       currentPage: 'workspace',
     }));
     addActivityLog(`[Session] Switched to "${sess?.title || sessionId}"`);
-    showToast(`Active session: ${sess?.title || sessionId}`);
+    showToast(`Sesi aktif: ${sess?.title || sessionId}`);
     setOpenDrawer('none');
   };
 
@@ -80,93 +98,110 @@ export function AppShell() {
       currentPage: 'workspace',
     }));
     addActivityLog(`[Session] Created "${title}"`);
-    showToast(`Created ${title}`);
+    showToast(`Dibuat: ${title}`);
     setOpenDrawer('none');
   };
 
   return (
     <div className="app-shell">
-      {/* Persistent Top Header Bar */}
+      <CelestialAstrolabe />
+
+      {/* Guild Masthead */}
       <header className="app-header">
         <div className="header-left">
           <button
             type="button"
-            className="icon-btn"
+            className="icon-crest-btn"
             aria-label="Open Navigation Menu"
             aria-expanded={openDrawer === 'nav'}
             onClick={() => setOpenDrawer((d) => (d === 'nav' ? 'none' : 'nav'))}
           >
-            <span className="hamburger-icon" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </span>
+            <Menu size={17} strokeWidth={1.8} />
           </button>
 
           <div className="brand-breadcrumb">
             <button
               type="button"
-              className="brand-title"
+              className="brand-btn"
               onClick={() => handleNavClick('workspace')}
             >
-              <span className="brand-dot" aria-hidden="true" />
-              <span>HERMES WORKSPACE</span>
+              <HermesWingedSeal />
+              <span className="brand-wordmark">
+                <span className="brand-name">HERMES</span>
+                <span className="brand-sub">Automata Sanctum</span>
+              </span>
             </button>
-            {currentMeta.breadcrumb && (
-              <span className="breadcrumb-sep">{currentMeta.breadcrumb}</span>
+
+            {state.currentPage !== 'workspace' && (
+              <>
+                <span className="breadcrumb-ornament" aria-hidden="true">
+                  ◆
+                </span>
+                <span className="breadcrumb-current">{currentMeta.label}</span>
+              </>
             )}
+
+            <span
+              className="seal-tag seal-tag--sanctum hide-mobile"
+              title="Data simulasi client-side sebelum terhubung ke backend FastAPI"
+            >
+              Demo
+            </span>
           </div>
         </div>
 
         <div className="header-right">
-          <button
-            type="button"
-            className="header-chip"
-            onClick={handleToggleMode}
-            title="Toggle Fast / Deep Mode"
-          >
-            <span className="status-dot status-dot--blue" aria-hidden="true" />
-            <span>
-              Mode: <strong>{state.mode === 'Fast' ? 'Fast/Deep' : 'Deep'}</strong>
-            </span>
-          </button>
+          {/* Brass 2-Position Mode Rocker */}
+          <div className="guild-rocker" role="group" aria-label="Inference mode">
+            <button
+              type="button"
+              className={`guild-rocker-btn ${state.mode === 'Fast' ? 'is-active' : ''}`}
+              onClick={() => handleSetMode('Fast')}
+            >
+              Fast
+            </button>
+            <button
+              type="button"
+              className={`guild-rocker-btn ${state.mode === 'Deep' ? 'is-active' : ''}`}
+              onClick={() => handleSetMode('Deep')}
+            >
+              Deep
+            </button>
+          </div>
 
-          <button
-            type="button"
-            className="header-chip hide-mobile"
-            onClick={() => handleNavClick('api')}
-            title="View API & Usage"
-          >
-            <span className="status-dot status-dot--orange" aria-hidden="true" />
-            <span className="mono">{formatTokenCount(state.headerTokens)} tok</span>
-          </button>
+          {/* Brass-Bezel Telemetry Dials */}
+          <div className="guild-dials hide-mobile">
+            <button
+              type="button"
+              className="guild-dial-btn"
+              onClick={() => handleNavClick('api')}
+              title="Lihat API & Usage"
+            >
+              <span className="jewel jewel--brass" aria-hidden="true" />
+              <span>{formatTokenCount(state.headerTokens)} tok</span>
+            </button>
+            <span className="guild-dial-sep" aria-hidden="true" />
+            <button
+              type="button"
+              className="guild-dial-btn"
+              onClick={() => handleNavClick('system')}
+              title="Lihat VPS Health"
+            >
+              <span className="jewel jewel--jade" aria-hidden="true" />
+              <span>VPS {state.vpsStatus}</span>
+            </button>
+          </div>
 
+          {/* Sesi Drawer Trigger */}
           <button
             type="button"
-            className="header-chip hide-mobile"
-            onClick={() => handleNavClick('system')}
-            title="View VPS Health"
-          >
-            <span className="status-dot status-dot--green" aria-hidden="true" />
-            <span>
-              VPS: <strong>{state.vpsStatus}</strong>
-            </span>
-          </button>
-
-          <button
-            type="button"
-            className={`header-chip header-chip--session ${openDrawer === 'sessions' ? 'is-active' : ''}`}
+            className={`guild-btn guild-btn--sanctum ${openDrawer === 'sessions' ? 'is-active' : ''}`}
             aria-label="Open Sessions & New Chat"
             aria-expanded={openDrawer === 'sessions'}
             onClick={() => setOpenDrawer((d) => (d === 'sessions' ? 'none' : 'sessions'))}
           >
-            <span className="status-dot status-dot--pink" aria-hidden="true" />
+            <PanelRight size={14} strokeWidth={1.9} />
             <span>Sesi</span>
-            <span className="hamburger-icon hamburger-icon--sm" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </span>
           </button>
         </div>
       </header>
@@ -177,24 +212,25 @@ export function AppShell() {
           <div className="overlay-backdrop" onClick={() => setOpenDrawer('none')} />
         )}
 
-        {/* Left Overlay: NAVIGATION MENU */}
+        {/* Left Overlay: Navigation Menu */}
         {openDrawer === 'nav' && (
           <aside className="drawer drawer--left" aria-label="Navigation Menu">
             <div className="drawer-header">
-              <span className="drawer-title">NAVIGATION MENU</span>
+              <span className="drawer-title">Sanctum Chambers</span>
               <button
                 type="button"
-                className="icon-btn icon-btn--sm"
+                className="icon-crest-btn icon-crest-btn--sm icon-crest-btn--flat"
                 aria-label="Close Navigation Menu"
                 onClick={() => setOpenDrawer('none')}
               >
-                ✕
+                <X size={16} strokeWidth={1.8} />
               </button>
             </div>
             <nav className="drawer-body">
               <ul className="nav-list">
                 {NAV_ITEMS.map((item) => {
                   const active = state.currentPage === item.key;
+                  const Icon = item.Icon;
                   return (
                     <li key={item.key}>
                       <button
@@ -202,11 +238,15 @@ export function AppShell() {
                         className={`nav-item ${active ? 'is-active' : ''}`}
                         onClick={() => handleNavClick(item.key)}
                       >
-                        <span className="nav-radio" aria-hidden="true" />
-                        <span className="nav-item-label">
-                          <span>{item.label}</span>
-                          {active && <CobaltSquiggle />}
-                        </span>
+                        <Icon size={17} strokeWidth={1.8} />
+                        <span>{item.label}</span>
+                        <span
+                          className="nav-active-diamond"
+                          style={{
+                            background: active ? item.accent : 'transparent',
+                          }}
+                          aria-hidden="true"
+                        />
                       </button>
                     </li>
                   );
@@ -216,28 +256,31 @@ export function AppShell() {
           </aside>
         )}
 
-        {/* Right Overlay: SESSIONS & NEW CHAT */}
+        {/* Right Overlay: Sessions & New Chat */}
         {openDrawer === 'sessions' && (
           <aside className="drawer drawer--right" aria-label="Sessions and New Chat">
             <div className="drawer-header">
-              <span className="drawer-title">SESSIONS &amp; NEW CHAT</span>
+              <span className="drawer-title">Sessions &amp; New Chat</span>
               <button
                 type="button"
-                className="icon-btn icon-btn--sm"
+                className="icon-crest-btn icon-crest-btn--sm icon-crest-btn--flat"
                 aria-label="Close Sessions"
                 onClick={() => setOpenDrawer('none')}
               >
-                ✕
+                <X size={16} strokeWidth={1.8} />
               </button>
             </div>
             <div className="drawer-body">
-              <SplitCtaButton
-                icon="+"
-                label="New Session"
-                block
+              <button
+                type="button"
+                className="guild-btn guild-btn--brass guild-btn--block"
                 onClick={handleCreateSession}
-              />
-              <div className="drawer-section-label">CHAT SESSIONS</div>
+              >
+                <Plus size={15} strokeWidth={2.2} />
+                <span>New Session</span>
+              </button>
+
+              <div className="drawer-section-label">Chat Ledgers</div>
               <ul className="session-list">
                 {state.sessions.map((s) => {
                   const active = s.id === state.activeSessionId;
@@ -248,8 +291,9 @@ export function AppShell() {
                         className={`session-item ${active ? 'is-active' : ''}`}
                         onClick={() => handleSelectSession(s.id)}
                       >
-                        <span className="session-checkbox" aria-hidden="true" />
-                        <span>{s.title}</span>
+                        <MessageSquare size={15} strokeWidth={1.75} />
+                        <span style={{ flex: 1 }}>{s.title}</span>
+                        {active && <Check size={14} strokeWidth={2.2} />}
                       </button>
                     </li>
                   );
@@ -273,7 +317,8 @@ export function AppShell() {
       <div className="toast-container" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className="toast">
-            {t.message}
+            <span className="jewel jewel--brass" aria-hidden="true" />
+            <span>{t.message}</span>
           </div>
         ))}
       </div>
