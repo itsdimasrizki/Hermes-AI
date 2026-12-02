@@ -76,15 +76,14 @@ function getSlotForEmployee(employees: Employee[], emp: Employee) {
   return { x: slot.x + overflow * 20, y: slot.y + overflow * 10 };
 }
 
-function BlueprintDesk({ x, y, glow = '#e8bd72' }: { x: number; y: number; glow?: string }) {
+function StudioDesk({ x, y, screenColor = '#0ea5e9' }: { x: number; y: number; screenColor?: string }) {
   return (
     <g transform={`translate(${x}, ${y})`}>
-      <rect x="2" y="23" width="66" height="5" rx="2" fill="rgba(0,0,0,0.35)" />
-      <rect x="0" y="17" width="68" height="6" rx="1.5" fill="#17303b" stroke="#8a6c37" strokeWidth="1" />
-      <rect x="0" y="0" width="68" height="18" rx="2" fill="#1d3a47" stroke="#c89b54" strokeWidth="1" />
-      <rect x="18" y="-7" width="32" height="11" rx="1.5" fill="#091318" stroke="#c89b54" strokeWidth="0.9" />
-      <rect x="20" y="-5" width="28" height="7" rx="1" fill={glow} fillOpacity="0.45" />
-      <rect x="32" y="4" width="4" height="3" fill="#c89b54" />
+      <rect x="2" y="21" width="64" height="5" rx="2.5" fill="rgba(24, 26, 31, 0.08)" />
+      <rect x="0" y="0" width="68" height="20" rx="6" fill="#ffffff" stroke="rgba(24, 26, 31, 0.08)" strokeWidth="1" />
+      <rect x="19" y="-6" width="30" height="10" rx="3" fill="#181a1f" />
+      <rect x="21" y="-4" width="26" height="6" rx="2" fill={screenColor} fillOpacity="0.85" />
+      <rect x="29" y="7" width="10" height="3" rx="1.5" fill="#dfe4ec" />
     </g>
   );
 }
@@ -329,12 +328,12 @@ export function WorkspacePage() {
 
   return (
     <div className="grid-2col grid-2col--workspace">
-      {/* Left Column (40%): Aegean Blueprint Virtual Office 2D + Chronometer Telegraph Log */}
+      {/* Left Column (40%): Virtual Office 2D + Live Activity Ticker */}
       <div className="col-stack workspace-left-col">
-        <section className="astrolabe-plate office-plate">
-          <div className="astrolabe-head">
-            <h2 className="astrolabe-title">Virtual Office 2D</h2>
-            <span className="seal-tag seal-tag--sanctum">{state.employees.length} agen aktif</span>
+        <section className="fluid-sheet office-sheet">
+          <div className="sheet-head">
+            <h2 className="sheet-title">Virtual Office 2D</h2>
+            <span className="tag tag--mint">{state.employees.length} agen aktif</span>
           </div>
 
           <div className="office-stage">
@@ -345,150 +344,103 @@ export function WorkspacePage() {
                 viewBox="0 0 640 580"
                 preserveAspectRatio="xMidYMid meet"
                 xmlns="http://www.w3.org/2000/svg"
-                aria-label="Virtual Office 2.5D Blueprint"
+                aria-label="Virtual Office 2.5D Floorplan"
               >
-                <defs>
-                  <pattern id="blueprint-grid" width="24" height="24" patternUnits="userSpaceOnUse">
-                    <path
-                      d="M 24 0 L 0 0 0 24"
-                      fill="none"
-                      stroke="rgba(212, 162, 83, 0.08)"
-                      strokeWidth="1"
-                    />
-                  </pattern>
-                </defs>
+                {/* Soft Studio Floor */}
+                <rect x="0" y="0" width="640" height="580" rx="14" fill="#f6f8fb" />
 
-                {/* Deep Aegean Blueprint Field */}
-                <rect x="0" y="0" width="640" height="580" fill="#0d1d24" />
-                <rect x="0" y="34" width="640" height="546" fill="url(#blueprint-grid)" />
+                {/* 4 Airy Pastel Studio Zones */}
+                <rect x="12" y="16" width="286" height="244" rx="16" fill="#e8f6fe" />
+                <rect x="342" y="16" width="286" height="244" rx="16" fill="#fff0ec" />
+                <rect x="12" y="324" width="286" height="244" rx="16" fill="#e6fcf5" />
+                <rect x="342" y="324" width="286" height="244" rx="16" fill="#fef9db" />
 
-                {/* 4 Illuminated Guild Chambers */}
-                <rect x="10" y="40" width="286" height="214" rx="4" fill="rgba(212, 162, 83, 0.07)" stroke="rgba(212, 162, 83, 0.2)" strokeWidth="1" />
-                <rect x="344" y="40" width="286" height="214" rx="4" fill="rgba(200, 83, 50, 0.09)" stroke="rgba(200, 83, 50, 0.24)" strokeWidth="1" />
-                <rect x="10" y="346" width="286" height="224" rx="4" fill="rgba(30, 122, 104, 0.11)" stroke="rgba(52, 211, 153, 0.2)" strokeWidth="1" />
-                <rect x="344" y="346" width="286" height="224" rx="4" fill="rgba(90, 79, 207, 0.09)" stroke="rgba(165, 180, 252, 0.18)" strokeWidth="1" />
+                {/* Cross Hallways */}
+                <rect x="12" y="274" width="616" height="36" rx="10" fill="#edf1f6" />
+                <rect x="304" y="16" width="32" height="552" rx="10" fill="#edf1f6" />
+                <circle cx="320" cy="292" r="7" fill="#ffffff" stroke="rgba(24,26,31,0.1)" strokeWidth="1.5" />
 
-                {/* Crossroads Hallway + Hermes Compass Rose Medallion */}
-                <rect x="12" y="274" width="616" height="36" fill="#122630" />
-                <rect x="304" y="38" width="32" height="532" fill="#122630" />
-                <g transform="translate(320, 292)" opacity="0.55">
-                  <circle cx="0" cy="0" r="15" fill="none" stroke="#d4a253" strokeWidth="1" />
-                  <circle cx="0" cy="0" r="9" fill="none" stroke="#d4a253" strokeWidth="0.8" strokeDasharray="2 2" />
-                  <polygon points="0,-14 3,-3 14,0 3,3 0,14 -3,3 -14,0 -3,-3" fill="rgba(212,162,83,0.35)" stroke="#d4a253" strokeWidth="0.8" />
+                {/* Clean Pill Room Labels */}
+                <g transform="translate(24, 28)">
+                  <rect x="0" y="0" width="128" height="24" rx="12" fill="#ffffff" />
+                  <circle cx="13" cy="12" r="4" fill="#0ea5e9" />
+                  <text x="23" y="16" fontSize="11" fontWeight="700" fill="#181a1f">
+                    Command Room
+                  </text>
                 </g>
 
-                {/* Top Back Wall (Etched Brass & Slate 2.5D) */}
-                <rect x="0" y="0" width="640" height="7" fill="#071014" />
-                <rect x="0" y="7" width="640" height="28" fill="#152b36" stroke="#8a6c37" strokeWidth="1" />
+                <g transform="translate(354, 28)">
+                  <rect x="0" y="0" width="128" height="24" rx="12" fill="#ffffff" />
+                  <circle cx="13" cy="12" r="4" fill="#ff6b4a" />
+                  <text x="23" y="16" fontSize="11" fontWeight="700" fill="#181a1f">
+                    Dev Workspace
+                  </text>
+                </g>
 
-                {/* Top Brass-Trimmed Room Cartouches */}
-                <rect x="18" y="10" width="138" height="22" rx="3" fill="#091318" stroke="#d4a253" strokeWidth="1" />
-                <circle cx="30" cy="21" r="3.5" fill="#e8bd72" />
-                <text x="41" y="25" fontSize="11.5" fontWeight="700" fill="#f3ede0">
-                  Command Room
-                </text>
+                <g transform="translate(24, 336)">
+                  <rect x="0" y="0" width="120" height="24" rx="12" fill="#ffffff" />
+                  <circle cx="13" cy="12" r="4" fill="#12b886" />
+                  <text x="23" y="16" fontSize="11" fontWeight="700" fill="#181a1f">
+                    Ops &amp; Server
+                  </text>
+                </g>
 
-                <rect x="352" y="10" width="136" height="22" rx="3" fill="#091318" stroke="#c85332" strokeWidth="1" />
-                <circle cx="364" cy="21" r="3.5" fill="#f97316" />
-                <text x="375" y="25" fontSize="11.5" fontWeight="700" fill="#f3ede0">
-                  Dev Workspace
-                </text>
+                <g transform="translate(494, 336)">
+                  <rect x="0" y="0" width="122" height="24" rx="12" fill="#ffffff" />
+                  <circle cx="13" cy="12" r="4" fill="#eab308" />
+                  <text x="23" y="16" fontSize="11" fontWeight="700" fill="#181a1f">
+                    Lounge Area
+                  </text>
+                </g>
 
-                {/* Etched Brass Partition Walls */}
-                <rect x="296" y="8" width="8" height="252" fill="#17303b" stroke="#8a6c37" strokeWidth="1" />
-                <rect x="336" y="8" width="8" height="252" fill="#17303b" stroke="#8a6c37" strokeWidth="1" />
-                <rect x="296" y="320" width="8" height="260" fill="#17303b" stroke="#8a6c37" strokeWidth="1" />
-                <rect x="336" y="320" width="8" height="260" fill="#17303b" stroke="#8a6c37" strokeWidth="1" />
-
-                <rect x="0" y="256" width="172" height="5" fill="#8a6c37" />
-                <rect x="0" y="261" width="172" height="12" fill="#152b36" stroke="#6f562a" strokeWidth="1" />
-                <rect x="238" y="256" width="66" height="5" fill="#8a6c37" />
-                <rect x="238" y="261" width="66" height="12" fill="#152b36" stroke="#6f562a" strokeWidth="1" />
-
-                <rect x="336" y="256" width="66" height="5" fill="#8a6c37" />
-                <rect x="336" y="261" width="66" height="12" fill="#152b36" stroke="#6f562a" strokeWidth="1" />
-                <rect x="468" y="256" width="172" height="5" fill="#8a6c37" />
-                <rect x="468" y="261" width="172" height="12" fill="#152b36" stroke="#6f562a" strokeWidth="1" />
-
-                <rect x="0" y="312" width="172" height="5" fill="#8a6c37" />
-                <rect x="0" y="317" width="172" height="24" fill="#152b36" stroke="#6f562a" strokeWidth="1" />
-                <rect x="238" y="312" width="66" height="5" fill="#8a6c37" />
-                <rect x="238" y="317" width="66" height="24" fill="#152b36" stroke="#6f562a" strokeWidth="1" />
-
-                <rect x="336" y="312" width="66" height="5" fill="#8a6c37" />
-                <rect x="336" y="317" width="66" height="24" fill="#152b36" stroke="#6f562a" strokeWidth="1" />
-                <rect x="468" y="312" width="172" height="5" fill="#8a6c37" />
-                <rect x="468" y="317" width="172" height="24" fill="#152b36" stroke="#6f562a" strokeWidth="1" />
-
-                {/* Bottom Room Cartouches */}
-                <rect x="18" y="318" width="126" height="21" rx="3" fill="#091318" stroke="#1e7a68" strokeWidth="1" />
-                <circle cx="30" cy="328.5" r="3.5" fill="#34d399" />
-                <text x="41" y="332.5" fontSize="11.5" fontWeight="700" fill="#f3ede0">
-                  Ops &amp; Server
-                </text>
-
-                <rect x="486" y="318" width="124" height="21" rx="3" fill="#091318" stroke="#818cf8" strokeWidth="1" />
-                <circle cx="498" cy="328.5" r="3.5" fill="#a5b4fc" />
-                <text x="509" y="332.5" fontSize="11.5" fontWeight="700" fill="#f3ede0">
-                  Lounge Area
-                </text>
-
-                {/* ROOM 1: Command Room Strategy Table */}
-                <rect x="78" y="142" width="154" height="9" rx="3" fill="rgba(0,0,0,0.4)" />
-                <rect x="76" y="132" width="158" height="11" rx="3" fill="#17303b" stroke="#8a6c37" strokeWidth="1" />
-                <rect x="76" y="96" width="158" height="38" rx="4" fill="#1d3a47" stroke="#d4a253" strokeWidth="1.2" />
-                <rect x="112" y="106" width="86" height="17" rx="2" fill="rgba(212,162,83,0.18)" stroke="rgba(212,162,83,0.5)" strokeWidth="0.9" />
+                {/* ROOM 1: Command Strategy Table */}
+                <rect x="80" y="138" width="150" height="6" rx="3" fill="rgba(24, 26, 31, 0.08)" />
+                <rect x="76" y="96" width="158" height="44" rx="12" fill="#ffffff" stroke="rgba(24,26,31,0.08)" strokeWidth="1" />
+                <rect x="116" y="108" width="78" height="20" rx="6" fill="#e8f6fe" />
 
                 {/* ROOM 2: Dev Workspace Desks */}
-                <BlueprintDesk x={368} y={60} glow="#f97316" />
-                <BlueprintDesk x={456} y={60} glow="#f97316" />
-                <BlueprintDesk x={544} y={60} glow="#f97316" />
-                <BlueprintDesk x={368} y={184} glow="#f97316" />
-                <BlueprintDesk x={456} y={184} glow="#f97316" />
-                <BlueprintDesk x={544} y={184} glow="#f97316" />
+                <StudioDesk x={368} y={66} screenColor="#ff6b4a" />
+                <StudioDesk x={456} y={66} screenColor="#ff6b4a" />
+                <StudioDesk x={544} y={66} screenColor="#ff6b4a" />
+                <StudioDesk x={368} y={184} screenColor="#0ea5e9" />
+                <StudioDesk x={456} y={184} screenColor="#0ea5e9" />
+                <StudioDesk x={544} y={184} screenColor="#0ea5e9" />
 
-                {/* ROOM 3: Ops & Server Monoliths */}
-                <g transform="translate(20, 362)">
-                  <rect x="0" y="0" width="38" height="12" rx="2" fill="#1e3c48" stroke="#8a6c37" strokeWidth="0.9" />
-                  <rect x="0" y="12" width="38" height="72" rx="2" fill="#081217" stroke="#8a6c37" strokeWidth="1" />
-                  <line x1="7" y1="25" x2="31" y2="25" stroke="#34d399" strokeWidth="1.8" strokeLinecap="round" />
-                  <line x1="7" y1="37" x2="31" y2="37" stroke="#e8bd72" strokeWidth="1.8" strokeLinecap="round" />
-                  <line x1="7" y1="49" x2="31" y2="49" stroke="#38bdf8" strokeWidth="1.8" strokeLinecap="round" />
-                  <line x1="7" y1="61" x2="31" y2="61" stroke="#34d399" strokeWidth="1.8" strokeLinecap="round" />
+                {/* ROOM 3: Ops & Server Racks + Desks */}
+                <g transform="translate(22, 376)">
+                  <rect x="0" y="0" width="36" height="78" rx="8" fill="#181a1f" />
+                  <line x1="8" y1="16" x2="28" y2="16" stroke="#12b886" strokeWidth="2.5" strokeLinecap="round" />
+                  <line x1="8" y1="28" x2="28" y2="28" stroke="#0ea5e9" strokeWidth="2.5" strokeLinecap="round" />
+                  <line x1="8" y1="40" x2="28" y2="40" stroke="#12b886" strokeWidth="2.5" strokeLinecap="round" />
+                  <line x1="8" y1="52" x2="28" y2="52" stroke="#facc15" strokeWidth="2.5" strokeLinecap="round" />
                 </g>
-                <g transform="translate(20, 464)">
-                  <rect x="0" y="0" width="38" height="12" rx="2" fill="#1e3c48" stroke="#8a6c37" strokeWidth="0.9" />
-                  <rect x="0" y="12" width="38" height="72" rx="2" fill="#081217" stroke="#8a6c37" strokeWidth="1" />
-                  <line x1="7" y1="25" x2="31" y2="25" stroke="#34d399" strokeWidth="1.8" strokeLinecap="round" />
-                  <line x1="7" y1="37" x2="31" y2="37" stroke="#f97316" strokeWidth="1.8" strokeLinecap="round" />
-                  <line x1="7" y1="49" x2="31" y2="49" stroke="#e8bd72" strokeWidth="1.8" strokeLinecap="round" />
+                <g transform="translate(22, 468)">
+                  <rect x="0" y="0" width="36" height="78" rx="8" fill="#181a1f" />
+                  <line x1="8" y1="16" x2="28" y2="16" stroke="#12b886" strokeWidth="2.5" strokeLinecap="round" />
+                  <line x1="8" y1="28" x2="28" y2="28" stroke="#ff6b4a" strokeWidth="2.5" strokeLinecap="round" />
+                  <line x1="8" y1="40" x2="28" y2="40" stroke="#0ea5e9" strokeWidth="2.5" strokeLinecap="round" />
                 </g>
-                <BlueprintDesk x={96} y={376} glow="#34d399" />
-                <BlueprintDesk x={196} y={376} glow="#34d399" />
+                <StudioDesk x={96} y={376} screenColor="#12b886" />
+                <StudioDesk x={196} y={376} screenColor="#12b886" />
 
-                {/* ROOM 4: Lounge Divan & Tea Table */}
-                <g transform="translate(364, 368)">
-                  <rect x="4" y="42" width="132" height="8" rx="3" fill="rgba(0,0,0,0.35)" />
-                  <rect x="0" y="0" width="140" height="16" rx="4" fill="#9c6f27" stroke="#e8bd72" strokeWidth="1" />
-                  <rect x="10" y="14" width="120" height="22" rx="3" fill="#203b48" stroke="#c89b54" strokeWidth="1" />
-                  <rect x="0" y="36" width="140" height="7" rx="2" fill="#091318" />
+                {/* ROOM 4: Lounge Sofa, Coffee Table & Plant */}
+                <g transform="translate(364, 376)">
+                  <rect x="2" y="34" width="136" height="6" rx="3" fill="rgba(24,26,31,0.08)" />
+                  <rect x="0" y="0" width="140" height="36" rx="12" fill="#ffffff" stroke="rgba(24,26,31,0.08)" strokeWidth="1" />
+                  <rect x="10" y="6" width="120" height="20" rx="8" fill="#ff6b4a" fillOpacity="0.18" />
                 </g>
-                <rect x="404" y="415" width="60" height="14" rx="3" fill="#17303b" stroke="#c89b54" strokeWidth="1" />
-                <rect x="524" y="364" width="90" height="24" rx="3" fill="#17303b" stroke="#c89b54" strokeWidth="1" />
-                <circle cx="546" cy="376" r="5" fill="#e8bd72" />
-                <rect x="578" y="371" width="22" height="10" rx="2" fill="#c85332" />
-                <rect x="588" y="528" width="20" height="14" rx="3" fill="#9c6f27" />
-                <circle cx="598" cy="521" r="11" fill="#1e7a68" stroke="#34d399" strokeWidth="1" />
+                <rect x="404" y="422" width="60" height="14" rx="7" fill="#ffffff" stroke="rgba(24,26,31,0.08)" strokeWidth="1" />
+                <rect x="524" y="376" width="90" height="24" rx="8" fill="#ffffff" stroke="rgba(24,26,31,0.08)" strokeWidth="1" />
+                <circle cx="546" cy="388" r="5" fill="#181a1f" />
+                <rect x="576" y="383" width="22" height="10" rx="4" fill="#ff6b4a" />
+                <circle cx="598" cy="524" r="14" fill="#12b886" fillOpacity="0.22" />
+                <circle cx="598" cy="524" r="9" fill="#12b886" />
 
-                {/* Corner Brass Filigree Brackets */}
-                <path d="M 4 22 V 4 H 22 M 618 4 H 636 V 22 M 4 558 V 576 H 22 M 618 576 H 636 V 558" stroke="#d4a253" strokeWidth="2" fill="none" />
-                <rect x="0.75" y="0.75" width="638.5" height="578.5" fill="none" stroke="rgba(212,162,83,0.45)" strokeWidth="1.5" />
-
-                {/* Illuminated Stick-Figure Automata (with Vellum Name Scrolls) */}
+                {/* Stick-Figure Agents */}
                 {state.employees.map((emp) => {
                   const m = motionMapRef.current[emp.id];
                   const isSelected = state.selectedOfficeAgentId === emp.id;
-                  const accent = emp.accentColor || '#d4a253';
+                  const accent = emp.accentColor || '#0ea5e9';
                   return (
                     <g
                       key={emp.id}
@@ -516,37 +468,37 @@ export function WorkspacePage() {
                         }
                       }}
                     >
-                      <rect className="agent-halo" x="-38" y="-44" width="76" height="72" rx="6" />
-                      <ellipse cx="0" cy="21" rx="10" ry="3.5" fill="rgba(0,0,0,0.45)" />
+                      <rect className="agent-halo" x="-38" y="-44" width="76" height="72" rx="12" />
+                      <ellipse cx="0" cy="21" rx="10" ry="3.5" fill="rgba(24, 26, 31, 0.14)" />
                       <rect
                         x="-36"
                         y="-42"
                         width="72"
                         height="26"
-                        rx="3"
-                        fill="#f5efe2"
-                        stroke="#d4a253"
-                        strokeWidth="1.1"
+                        rx="9"
+                        fill="#ffffff"
+                        stroke="rgba(24, 26, 31, 0.1)"
+                        strokeWidth="1"
                       />
-                      <text x="0" y="-29" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#152329">
+                      <text x="0" y="-29" textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#181a1f">
                         {emp.shortName}
                       </text>
-                      <text x="0" y="-19" textAnchor="middle" fontSize="9.2" fontWeight="600" fill="#4a5d66">
+                      <text x="0" y="-19" textAnchor="middle" fontSize="9.2" fontWeight="600" fill="#778092">
                         {emp.role}
                       </text>
-                      <circle cx="0" cy="-6" r="5.2" fill="#091318" stroke={accent} strokeWidth="2.6" />
-                      <line x1="0" y1="-0.8" x2="0" y2="11" stroke="#f3ede0" strokeWidth="2" strokeLinecap="round" />
-                      <line className="stick-arm-l" x1="0" y1="3" x2="-7" y2="7" stroke="#f3ede0" strokeWidth="1.9" strokeLinecap="round" />
-                      <line className="stick-arm-r" x1="0" y1="3" x2="7" y2="7" stroke="#f3ede0" strokeWidth="1.9" strokeLinecap="round" />
-                      <line className="stick-leg-l" x1="0" y1="11" x2="-5" y2="20" stroke="#f3ede0" strokeWidth="2" strokeLinecap="round" />
-                      <line className="stick-leg-r" x1="0" y1="11" x2="5" y2="20" stroke="#f3ede0" strokeWidth="2" strokeLinecap="round" />
+                      <circle cx="0" cy="-6" r="5.5" fill="#ffffff" stroke={accent} strokeWidth="3" />
+                      <line x1="0" y1="-0.5" x2="0" y2="11" stroke="#181a1f" strokeWidth="2.2" strokeLinecap="round" />
+                      <line className="stick-arm-l" x1="0" y1="3" x2="-7" y2="7" stroke="#181a1f" strokeWidth="2" strokeLinecap="round" />
+                      <line className="stick-arm-r" x1="0" y1="3" x2="7" y2="7" stroke="#181a1f" strokeWidth="2" strokeLinecap="round" />
+                      <line className="stick-leg-l" x1="0" y1="11" x2="-5" y2="20" stroke="#181a1f" strokeWidth="2.2" strokeLinecap="round" />
+                      <line className="stick-leg-r" x1="0" y1="11" x2="5" y2="20" stroke="#181a1f" strokeWidth="2.2" strokeLinecap="round" />
                     </g>
                   );
                 })}
               </svg>
             </div>
 
-            {/* Brass Medallion Agent Dock */}
+            {/* Floating Frosted Pill Agent Dock */}
             <div className="office-dock">
               <div className="office-dock-agents">
                 {state.employees.map((emp) => {
@@ -555,7 +507,7 @@ export function WorkspacePage() {
                     <button
                       key={emp.id}
                       type="button"
-                      className={`office-dock-token ${active ? 'is-active' : ''}`}
+                      className={`office-dock-pill ${active ? 'is-active' : ''}`}
                       onClick={() =>
                         setState((prev) => ({
                           ...prev,
@@ -571,10 +523,10 @@ export function WorkspacePage() {
                   );
                 })}
               </div>
-              <span className="text-xs text-sanctum-muted hide-mobile">Pilih agen</span>
+              <span className="text-xs text-muted hide-mobile">Pilih agen</span>
             </div>
 
-            {/* Vellum Agent Status Card */}
+            {/* Soft Glass Popover */}
             {selectedOfficeAgent && (
               <div className="agent-popover" role="dialog" aria-label="Agent Status">
                 <div className="flex-between">
@@ -591,18 +543,18 @@ export function WorkspacePage() {
                     </div>
                   </div>
                   <div className="flex-row">
-                    <span className="seal-tag seal-tag--jade">
+                    <span className="tag tag--mint">
                       {selectedOfficeAgent.status || 'Active'}
                     </span>
                     <button
                       type="button"
-                      className="icon-crest-btn icon-crest-btn--vellum icon-crest-btn--sm"
+                      className="circle-btn circle-btn--sm circle-btn--ghost"
                       aria-label="Close"
                       onClick={() =>
                         setState((prev) => ({ ...prev, selectedOfficeAgentId: null }))
                       }
                     >
-                      <X size={15} strokeWidth={1.8} />
+                      <X size={15} strokeWidth={2} />
                     </button>
                   </div>
                 </div>
@@ -619,7 +571,7 @@ export function WorkspacePage() {
                       <button
                         key={r}
                         type="button"
-                        className={`guild-btn guild-btn--sm ${selectedOfficeAgent.room === r ? 'guild-btn--brass' : ''}`}
+                        className={`soft-btn soft-btn--sm ${selectedOfficeAgent.room === r ? 'soft-btn--ink' : ''}`}
                         onClick={() => commandAgentWalkToRoom(selectedOfficeAgent, r)}
                       >
                         {r.split(' ')[0]}
@@ -628,7 +580,7 @@ export function WorkspacePage() {
                   </div>
                   <button
                     type="button"
-                    className="guild-btn guild-btn--sm guild-btn--copper"
+                    className="soft-btn soft-btn--sm soft-btn--coral"
                     onClick={() =>
                       setState((prev) => ({
                         ...prev,
@@ -637,7 +589,7 @@ export function WorkspacePage() {
                       }))
                     }
                   >
-                    <MessageSquare size={13} strokeWidth={2} />
+                    <MessageSquare size={13} strokeWidth={2.2} />
                     <span>Buka DM</span>
                   </button>
                 </div>
@@ -646,25 +598,27 @@ export function WorkspacePage() {
           </div>
         </section>
 
-        {/* Chronometer Telegraph Log */}
-        <section className="telegraph-console">
-          <div className="telegraph-head">
-            <h2 className="telegraph-title">
-              <span className="jewel jewel--jade" aria-hidden="true" />
+        {/* Live Activity Strip */}
+        <section className="charcoal-strip">
+          <div className="charcoal-head">
+            <h2 className="charcoal-title">
+              <span className="dot dot--mint" aria-hidden="true" />
               <span>Live Activity Log</span>
             </h2>
             <button
               type="button"
-              className="guild-btn guild-btn--sm guild-btn--sanctum"
+              className="soft-btn soft-btn--sm soft-btn--ticker"
               onClick={() => setState((prev) => ({ ...prev, activityLog: [] }))}
             >
-              <Trash2 size={12} strokeWidth={1.8} />
+              <Trash2 size={12} strokeWidth={2} />
               <span>Clear</span>
             </button>
           </div>
           <div className="activity-log">
             {state.activityLog.length === 0 ? (
-              <div className="text-xs text-sanctum-muted">Log aktivitas kosong.</div>
+              <div className="text-xs" style={{ color: 'var(--ticker-muted)' }}>
+                Log aktivitas kosong.
+              </div>
             ) : (
               state.activityLog.map((entry, idx) => (
                 <div key={`${entry.time}-${idx}`} className="activity-log-entry">
@@ -677,13 +631,13 @@ export function WorkspacePage() {
         </section>
       </div>
 
-      {/* Right Column (60%): Warm Vellum Grand Dispatch Chat Hub */}
-      <section className="vellum-folio chat-folio">
-        <div className="vellum-head">
+      {/* Right Column (60%): Fluid Chat Hub with Floating Capsule Composer */}
+      <section className="fluid-sheet chat-sheet">
+        <div className="sheet-head">
           <div className="flex-row">
             <button
               type="button"
-              className="icon-crest-btn icon-crest-btn--vellum icon-crest-btn--sm"
+              className="circle-btn circle-btn--sm"
               aria-label="Toggle Contacts & Groups"
               aria-expanded={state.chatSidebarOpen}
               title="Buka atau tutup daftar kontak dan grup"
@@ -691,17 +645,17 @@ export function WorkspacePage() {
                 setState((prev) => ({ ...prev, chatSidebarOpen: !prev.chatSidebarOpen }))
               }
             >
-              <PanelLeft size={16} strokeWidth={1.8} />
+              <PanelLeft size={16} strokeWidth={2} />
             </button>
             <div>
-              <h2 className="vellum-title" style={{ lineHeight: 1.15 }}>
+              <h2 className="sheet-title" style={{ lineHeight: 1.15 }}>
                 {channelTitle}
               </h2>
-              <div className="vellum-sub">{channelSub}</div>
+              <div className="sheet-sub">{channelSub}</div>
             </div>
           </div>
 
-          <span className="seal-tag seal-tag--amber">{state.mode} Mode</span>
+          <span className="tag tag--sky">{state.mode} Mode</span>
         </div>
 
         <div className={`chat-hub-layout ${state.chatSidebarOpen ? 'is-sidebar-open' : ''}`}>
@@ -712,7 +666,7 @@ export function WorkspacePage() {
               className={`channel-btn ${state.activeChannel === 'group' ? 'is-active' : ''}`}
               onClick={() => setState((prev) => ({ ...prev, activeChannel: 'group' }))}
             >
-              <AgentAvatar initials="GR" accentColor="#152329" size="sm" />
+              <AgentAvatar initials="GR" accentColor="#181a1f" size="sm" />
               <span className="channel-meta">
                 <span className="channel-name">Main Group</span>
                 <span className="channel-role">Semua Tim</span>
@@ -737,12 +691,12 @@ export function WorkspacePage() {
             ))}
           </div>
 
-          {/* Ruled Vellum Chat Thread */}
+          {/* Fluid Chat Thread */}
           <div className="chat-thread">
             <div className="chat-messages" ref={chatMessagesRef}>
               {messages.length === 0 ? (
                 <div className="text-sm text-muted" style={{ margin: 'auto', textAlign: 'center' }}>
-                  Belum ada korespondensi di kanal ini. Tulis pesan pertama di bawah.
+                  Belum ada pesan di channel ini. Mulai percakapan di bawah.
                 </div>
               ) : (
                 messages.map((m, idx) => {
@@ -753,20 +707,20 @@ export function WorkspacePage() {
                       className={`chat-row chat-row--${m.role === 'user' ? 'user' : 'agent'}`}
                     >
                       {m.role === 'user' ? (
-                        <AgentAvatar initials="ME" accentColor="#152329" size="sm" title="You" />
+                        <AgentAvatar initials="ME" accentColor="#181a1f" size="sm" title="You" />
                       ) : (
                         <AgentAvatar
                           employee={senderEmp}
                           initials={m.sender.replace(/^@/, '').slice(0, 2).toUpperCase()}
-                          accentColor={senderEmp?.accentColor || '#c48b31'}
+                          accentColor={senderEmp?.accentColor || '#0ea5e9'}
                           size="sm"
                           title={m.sender}
                         />
                       )}
                       <div
-                        className={`dispatch-note dispatch-note--${m.role === 'user' ? 'user' : 'agent'}`}
+                        className={`chat-bubble chat-bubble--${m.role === 'user' ? 'user' : 'agent'}`}
                       >
-                        <div className="dispatch-sender">{m.sender}</div>
+                        <div className="chat-sender">{m.sender}</div>
                         <div>{m.text}</div>
                       </div>
                     </div>
@@ -775,19 +729,21 @@ export function WorkspacePage() {
               )}
             </div>
 
-            <form className="chat-composer" onSubmit={handleChatSubmit}>
-              <input
-                type="text"
-                className="input"
-                placeholder={`Kirim instruksi ke ${channelTitle}...`}
-                value={chatInput}
-                onChange={(e) => setChatInput(e.target.value)}
-                autoComplete="off"
-              />
-              <button type="submit" className="guild-btn guild-btn--copper">
-                <span>Kirim</span>
-                <Send size={14} strokeWidth={2} />
-              </button>
+            <form className="chat-composer-wrap" onSubmit={handleChatSubmit}>
+              <div className="chat-capsule">
+                <input
+                  type="text"
+                  className="chat-capsule-input"
+                  placeholder={`Kirim pesan ke ${channelTitle}...`}
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  autoComplete="off"
+                />
+                <button type="submit" className="chat-capsule-send">
+                  <span>Kirim</span>
+                  <Send size={14} strokeWidth={2.2} />
+                </button>
+              </div>
             </form>
           </div>
         </div>

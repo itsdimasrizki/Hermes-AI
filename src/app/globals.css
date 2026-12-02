@@ -1,89 +1,92 @@
 /* ==========================================================================
-   HERMES WORKSPACE — "The Olympian Automata Atelier"
-   Signature World: Deep Aegean Blueprint (#0D1B21) · Burnished Brass (#D4A253)
-   Warm Archival Vellum (#F5EFE2) · Fired Copper (#C85332) · Aegean Jade (#1E7A68)
-   Layout & functional requirements 100% preserved
+   HERMES WORKSPACE — Fluid Studio Canvas (Arc / Amie-Inspired)
+   Simple, Airy, Contemporary, Non-Stiff, Zero SaaS Box Clutter
+   Living Ambient Frame + Soft 20px Borderless Sheets + Capsule Controls
    ========================================================================== */
 
 :root {
-  /* Nocturnal Aegean Sanctum & Blueprint Plates */
-  --sanctum-bg: #0c181e;
-  --sanctum-plate: #11222a;
-  --sanctum-elevated: #172d37;
-  --sanctum-well: #091318;
-  --sanctum-ink: #f3ede0;
-  --sanctum-muted: #9eb3bc;
+  /* Living Ambient Frame (shifts gently between Fast & Deep mode) */
+  --frame-bg: #e3ecf2;
+  --frame-glow-a: rgba(56, 189, 248, 0.16);
+  --frame-glow-b: rgba(52, 211, 153, 0.14);
 
-  /* Warm Archival Vellum Folios */
-  --vellum: #f5efe2;
-  --vellum-bright: #fbf8f1;
-  --vellum-well: #ebe3d2;
-  --vellum-hover: #e4dac5;
-  --vellum-disabled: #e7e1d5;
+  /* Seamless Fluid Surfaces */
+  --sheet: #ffffff;
+  --sheet-soft: #f5f7fa;
+  --sheet-hover: #edf1f6;
+  --sheet-disabled: #f2f4f7;
 
-  /* Fountain Ink on Vellum */
-  --ink: #152329;
-  --ink-secondary: #3f525a;
-  --ink-muted: #62757d;
-  --ink-disabled: #8f9ca2;
+  /* Sleek Charcoal Ink & Dark Ticker */
+  --ink: #181a1f;
+  --ink-secondary: #4b5262;
+  --ink-muted: #778092;
+  --ink-disabled: #a3abb9;
 
-  /* Burnished Brass & Precious Metals */
-  --brass: #d4a253;
-  --brass-bright: #e8bd72;
-  --brass-deep: #9c6f27;
-  --brass-line: rgba(212, 162, 83, 0.34);
-  --brass-line-strong: rgba(212, 162, 83, 0.62);
-  --vellum-line: #d4c7ae;
-  --vellum-line-strong: #b8a789;
+  --ticker-bg: #181a1f;
+  --ticker-surface: #252830;
+  --ticker-ink: #f3f5f8;
+  --ticker-muted: #9299a8;
 
-  /* Guild Accents */
-  --copper: #c85332;
-  --copper-deep: #9e3b1f;
-  --copper-tint: #faebe5;
+  /* Whisper Hairlines (used sparingly, never boxy) */
+  --hairline: rgba(24, 26, 31, 0.06);
+  --hairline-input: rgba(24, 26, 31, 0.1);
 
-  --jade: #1e7a68;
-  --jade-ink: #135749;
-  --jade-tint: #e2f2ee;
+  /* Fresh Contemporary Micro-Accents */
+  --mint: #12b886;
+  --mint-tint: #e6fcf5;
+  --mint-ink: #0ca678;
 
-  --cobalt-ink: #1d4e78;
-  --cobalt-tint: #e3eef7;
+  --coral: #ff6b4a;
+  --coral-tint: #fff0ec;
+  --coral-ink: #e04f2e;
 
-  --amber-tint: #f8eed5;
-  --amber-ink: #7d5612;
+  --sky: #0ea5e9;
+  --sky-tint: #e8f6fe;
+  --sky-ink: #0284c7;
 
-  --crimson: #b9382c;
-  --crimson-tint: #fae6e4;
-  --crimson-ink: #8c2218;
+  --sun: #facc15;
+  --sun-tint: #fef9db;
+  --sun-ink: #946c00;
+
+  --danger: #ef4444;
+  --danger-tint: #fef2f2;
+  --danger-ink: #dc2626;
 
   /* Typography */
-  --font-crest: var(--font-display), 'Marcellus', Georgia, serif;
-  --font-body: var(--font-sans), 'Karla', system-ui, sans-serif;
+  --font-head: var(--font-display), 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-body: var(--font-sans), 'Figtree', system-ui, sans-serif;
   --font-code: var(--font-mono), 'JetBrains Mono', ui-monospace, monospace;
 
-  /* Geometry & Elevation */
-  --r-sm: 3px;
-  --r-md: 5px;
-  --r-lg: 7px;
-  --r-round: 9999px;
+  /* Fluid Squircle Radii (Soft, Non-Stiff) */
+  --r-sheet: 20px;
+  --r-panel: 16px;
+  --r-item: 12px;
+  --r-pill: 9999px;
 
-  --shadow-folio: 0 10px 28px rgba(5, 12, 16, 0.38), 0 2px 6px rgba(5, 12, 16, 0.24);
-  --shadow-float: 0 18px 44px rgba(4, 10, 14, 0.52);
+  /* Soft Airy Depth */
+  --shadow-sheet: 0 4px 20px rgba(20, 26, 36, 0.045), 0 1px 2px rgba(20, 26, 36, 0.03);
+  --shadow-float: 0 16px 40px rgba(20, 26, 36, 0.12), 0 2px 8px rgba(20, 26, 36, 0.05);
 
-  --header-height: 62px;
-  --drawer-width: 292px;
-  --ease-atelier: cubic-bezier(0.22, 1, 0.36, 1);
+  --drawer-width: 284px;
+  --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Browser Surfaces */
+/* Deep Mode shifts the outer ambient frame to warm peach-lavender mist */
+.app-shell[data-mode='Deep'] {
+  --frame-bg: #ede7f3;
+  --frame-glow-a: rgba(255, 107, 74, 0.15);
+  --frame-glow-b: rgba(168, 85, 247, 0.13);
+}
+
 ::selection {
-  background: var(--brass);
-  color: #0c181e;
+  background: var(--ink);
+  color: #ffffff;
 }
 
 * {
   box-sizing: border-box;
   scrollbar-width: thin;
-  scrollbar-color: rgba(184, 167, 137, 0.55) transparent;
+  scrollbar-color: rgba(24, 26, 31, 0.15) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -92,8 +95,8 @@
 }
 
 *::-webkit-scrollbar-thumb {
-  background: rgba(184, 167, 137, 0.55);
-  border-radius: 3px;
+  background: rgba(24, 26, 31, 0.15);
+  border-radius: 999px;
 }
 
 *::-webkit-scrollbar-track {
@@ -105,16 +108,10 @@ body {
   margin: 0;
   padding: 0;
   height: 100%;
-  background-color: var(--sanctum-bg);
-  background-image:
-    radial-gradient(circle at 14% 18%, rgba(212, 162, 83, 0.08) 0%, transparent 42%),
-    radial-gradient(circle at 88% 84%, rgba(30, 122, 104, 0.12) 0%, transparent 46%),
-    linear-gradient(rgba(212, 162, 83, 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(212, 162, 83, 0.045) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+  background: var(--frame-bg);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -129,12 +126,11 @@ select {
 
 input,
 textarea {
-  caret-color: var(--copper);
+  caret-color: var(--coral);
 }
 
 button {
   cursor: pointer;
-  text-underline-offset: 3px;
 }
 
 button:focus-visible,
@@ -142,7 +138,7 @@ input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--brass);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -163,41 +159,36 @@ ul, ol {
 }
 
 /* ==========================================================================
-   App Shell, Celestial Backdrop Ornament & Guild Masthead
+   Arc-Style Framed Shell & Floating Pill Topbar
    ========================================================================== */
 
 .app-shell {
-  position: relative;
   display: flex;
   flex-direction: column;
   height: 100vh;
+  padding: 10px 12px 12px;
+  gap: 10px;
   overflow: hidden;
+  background-color: var(--frame-bg);
+  background-image:
+    radial-gradient(circle at 12% 8%, var(--frame-glow-a) 0%, transparent 45%),
+    radial-gradient(circle at 88% 92%, var(--frame-glow-b) 0%, transparent 45%);
+  transition: background-color 0.45s var(--ease-fluid);
 }
 
-.celestial-watermark {
-  position: fixed;
-  right: -110px;
-  bottom: -110px;
-  width: 460px;
-  height: 460px;
-  pointer-events: none;
-  opacity: 0.09;
-  z-index: 0;
-}
-
+/* Floating Top Command Island (no stiff edge-to-edge navbar line!) */
 .app-header {
-  position: relative;
-  height: var(--header-height);
+  height: 52px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 20px;
-  background: linear-gradient(180deg, #152933 0%, #0f1f27 100%);
-  border-bottom: 1px solid var(--brass-line-strong);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5), inset 0 -2px 0 rgba(212, 162, 83, 0.12);
-  color: var(--sanctum-ink);
+  padding: 0 10px 0 12px;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-sheet);
   z-index: 30;
 }
 
@@ -205,167 +196,133 @@ ul, ol {
 .header-right {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .brand-breadcrumb {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
 }
 
 .brand-btn {
   background: none;
   border: none;
-  padding: 4px 6px 4px 0;
+  padding: 4px 6px 4px 2px;
+  border-radius: var(--r-pill);
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  color: var(--sanctum-ink);
+  gap: 9px;
+  font-family: var(--font-head);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
   transition: opacity 0.15s ease;
 }
 
 .brand-btn:hover {
-  opacity: 0.9;
+  opacity: 0.8;
 }
 
-.brand-wordmark {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  line-height: 1.05;
-}
-
-.brand-name {
-  font-family: var(--font-crest);
-  font-size: 1.16rem;
-  letter-spacing: 0.09em;
-  color: var(--brass-bright);
-}
-
-.brand-sub {
-  font-size: 0.66rem;
-  letter-spacing: 0.05em;
-  color: var(--sanctum-muted);
-}
-
-.hermes-seal {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--r-round);
-  background: radial-gradient(circle at 35% 30%, #203b48 0%, #0b161c 100%);
-  border: 1.5px solid var(--brass);
-  box-shadow: 0 0 0 2px rgba(212, 162, 83, 0.15);
+.brand-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
 }
 
-.breadcrumb-ornament {
-  color: var(--brass);
-  font-size: 0.85rem;
+.breadcrumb-slash {
+  color: var(--ink-disabled);
 }
 
 .breadcrumb-current {
-  font-family: var(--font-crest);
-  font-size: 0.98rem;
-  letter-spacing: 0.03em;
-  color: var(--sanctum-ink);
+  font-family: var(--font-head);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
 }
 
-/* Brass Mode Rocker in Masthead */
-.guild-rocker {
+/* Soft Pill Mode Switcher */
+.mode-pill-switch {
   display: inline-flex;
   align-items: center;
-  padding: 2px;
-  background: var(--sanctum-well);
-  border: 1px solid var(--brass-line);
-  border-radius: var(--r-md);
+  padding: 3px;
+  background: var(--sheet-soft);
+  border-radius: var(--r-pill);
   gap: 2px;
 }
 
-.guild-rocker-btn {
+.mode-pill-btn {
   border: none;
   background: transparent;
-  padding: 4px 10px;
-  border-radius: var(--r-sm);
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--sanctum-muted);
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.guild-rocker-btn.is-active {
-  background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 100%);
-  color: #0c181e;
-}
-
-/* Brass-Bezel Telemetry Dials in Masthead */
-.guild-dials {
-  display: inline-flex;
-  align-items: center;
-  height: 34px;
-  background: var(--sanctum-well);
-  border: 1px solid var(--brass-line);
-  border-radius: var(--r-md);
-  overflow: hidden;
-}
-
-.guild-dial-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 100%;
-  padding: 0 11px;
-  border: none;
-  background: transparent;
-  color: var(--sanctum-ink);
-  font-family: var(--font-code);
-  font-size: 0.75rem;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  font-size: 0.78rem;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  transition: background-color 0.14s ease;
+  color: var(--ink-muted);
+  transition: background-color 0.18s var(--ease-fluid), color 0.18s var(--ease-fluid);
 }
 
-.guild-dial-btn:hover {
-  background: var(--sanctum-elevated);
+.mode-pill-btn.is-active {
+  background: var(--ink);
+  color: #ffffff;
 }
 
-.guild-dial-sep {
-  width: 1px;
-  height: 16px;
-  background: var(--brass-line);
+/* Airy Status Pills */
+.top-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 13px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--sheet-soft);
+  color: var(--ink-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s var(--ease-fluid);
 }
 
-/* Jewel Lamps */
-.jewel {
+.top-pill:hover {
+  background: var(--sheet-hover);
+  color: var(--ink);
+}
+
+.top-pill--sesi {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.top-pill--sesi:hover {
+  background: #2a2d36;
+  color: #ffffff;
+}
+
+.top-pill--sesi.is-active {
+  background: var(--coral);
+  color: #ffffff;
+}
+
+.dot {
   width: 7px;
   height: 7px;
-  border-radius: var(--r-round);
+  border-radius: var(--r-pill);
   display: inline-block;
   flex-shrink: 0;
 }
 
-.jewel--jade {
-  background: #34d399;
-  box-shadow: 0 0 6px rgba(52, 211, 153, 0.55);
-}
-
-.jewel--brass {
-  background: var(--brass-bright);
-  box-shadow: 0 0 6px rgba(232, 189, 114, 0.5);
-}
-
-.jewel--copper {
-  background: #f97316;
-  box-shadow: 0 0 6px rgba(249, 115, 22, 0.5);
-}
-
-.jewel--crimson {
-  background: #ef4444;
-  box-shadow: 0 0 6px rgba(239, 68, 68, 0.5);
-}
+.dot--mint { background: var(--mint); }
+.dot--coral { background: var(--coral); }
+.dot--sky { background: var(--sky); }
+.dot--sun { background: #eab308; }
+.dot--danger { background: var(--danger); }
 
 /* Main Viewport */
 .app-viewport {
@@ -373,34 +330,31 @@ ul, ol {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  z-index: 1;
 }
 
 .page-container {
   height: 100%;
   overflow-y: auto;
-  padding: 15px 18px;
 }
 
-/* Overlay Backdrop & Guild Drawers */
+/* Floating Squircle Drawers */
 .overlay-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(6, 13, 17, 0.6);
-  backdrop-filter: blur(2px);
+  background: rgba(24, 26, 31, 0.18);
+  backdrop-filter: blur(3px);
   z-index: 45;
 }
 
 .drawer {
   position: fixed;
-  top: 12px;
-  bottom: 12px;
+  top: 14px;
+  bottom: 14px;
   width: var(--drawer-width);
-  max-width: calc(100vw - 24px);
-  background: var(--sanctum-plate);
-  color: var(--sanctum-ink);
-  border: 1px solid var(--brass-line-strong);
-  border-radius: var(--r-lg);
+  max-width: calc(100vw - 28px);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(16px);
+  border-radius: var(--r-sheet);
   box-shadow: var(--shadow-float);
   display: flex;
   flex-direction: column;
@@ -408,27 +362,25 @@ ul, ol {
   overflow: hidden;
 }
 
-.drawer--left { left: 12px; }
-.drawer--right { right: 12px; }
+.drawer--left { left: 14px; }
+.drawer--right { right: 14px; }
 
 .drawer-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
-  background: var(--sanctum-well);
-  border-bottom: 1px solid var(--brass-line);
+  padding: 16px 18px 10px;
 }
 
 .drawer-title {
-  font-family: var(--font-crest);
+  font-family: var(--font-head);
   font-size: 0.92rem;
-  letter-spacing: 0.05em;
-  color: var(--brass-bright);
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .drawer-body {
-  padding: 14px;
+  padding: 8px 14px 16px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -439,7 +391,7 @@ ul, ol {
 .nav-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .nav-item {
@@ -447,48 +399,45 @@ ul, ol {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid transparent;
-  border-radius: var(--r-md);
+  padding: 10px 14px;
+  border: none;
+  border-radius: var(--r-item);
   background: transparent;
-  color: var(--sanctum-muted);
+  color: var(--ink-secondary);
   text-align: left;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .nav-item:hover {
-  background: var(--sanctum-elevated);
-  color: var(--sanctum-ink);
+  background: var(--sheet-soft);
+  color: var(--ink);
 }
 
 .nav-item.is-active {
-  background: rgba(212, 162, 83, 0.14);
-  border-color: var(--brass-line-strong);
-  color: var(--brass-bright);
-  font-weight: 700;
+  background: var(--ink);
+  color: #ffffff;
 }
 
-.nav-active-diamond {
+.nav-active-pill {
   margin-left: auto;
   width: 7px;
   height: 7px;
-  transform: rotate(45deg);
+  border-radius: var(--r-pill);
 }
 
 .drawer-section-label {
-  font-family: var(--font-crest);
-  font-size: 0.76rem;
-  letter-spacing: 0.06em;
-  color: var(--brass);
-  padding: 6px 6px 2px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  padding: 8px 10px 2px;
 }
 
 .session-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .session-item {
@@ -496,11 +445,11 @@ ul, ol {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 11px;
-  border: 1px solid transparent;
-  border-radius: var(--r-md);
+  padding: 9px 12px;
+  border: none;
+  border-radius: var(--r-item);
   background: transparent;
-  color: var(--sanctum-muted);
+  color: var(--ink-secondary);
   text-align: left;
   font-size: 0.86rem;
   font-weight: 500;
@@ -508,39 +457,31 @@ ul, ol {
 }
 
 .session-item:hover {
-  background: var(--sanctum-elevated);
-  color: var(--sanctum-ink);
+  background: var(--sheet-soft);
+  color: var(--ink);
 }
 
 .session-item.is-active {
-  background: rgba(212, 162, 83, 0.16);
-  border-color: var(--brass-line);
-  color: var(--sanctum-ink);
+  background: var(--sun-tint);
+  color: var(--ink);
   font-weight: 700;
 }
 
 /* ==========================================================================
-   Dual-Material Modules:
-   1. .astrolabe-plate (Dark Aegean Blueprint + Etched Brass Trim)
-   2. .vellum-folio (Warm Archival Vellum + Engraved Double-Ledger Header)
+   Borderless Fluid Sheets & Soft Controls (Zero Stiff Outlines!)
    ========================================================================== */
 
-.astrolabe-plate {
-  position: relative;
-  background: linear-gradient(180deg, #132630 0%, #0e1d24 100%);
-  color: var(--sanctum-ink);
-  border: 1px solid var(--brass-line-strong);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-folio), inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+.fluid-sheet {
+  background: var(--sheet);
+  border-radius: var(--r-sheet);
+  box-shadow: var(--shadow-sheet);
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
-.astrolabe-head {
-  padding: 12px 16px;
-  background: rgba(9, 19, 24, 0.55);
-  border-bottom: 1px solid var(--brass-line);
+.sheet-head {
+  padding: 16px 20px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -548,266 +489,204 @@ ul, ol {
   flex-wrap: wrap;
 }
 
-.astrolabe-title {
-  font-family: var(--font-crest);
-  font-size: 1rem;
-  letter-spacing: 0.04em;
-  color: var(--brass-bright);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.vellum-folio {
-  position: relative;
-  background: var(--vellum);
-  color: var(--ink);
-  border: 1px solid var(--vellum-line-strong);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-folio), inset 0 1px 0 var(--vellum-bright);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.vellum-head {
-  padding: 13px 18px;
-  background: var(--vellum-bright);
-  border-bottom: 3px double var(--vellum-line-strong);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.vellum-title {
-  font-family: var(--font-crest);
-  font-size: 1.04rem;
-  letter-spacing: 0.025em;
-  color: var(--ink);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.vellum-sub {
-  font-size: 0.8rem;
-  color: var(--ink-muted);
-}
-
-.vellum-body {
-  padding: 16px 18px;
+.sheet-body {
+  padding: 8px 20px 20px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.vellum-section {
-  padding: 16px 18px;
-  border-top: 1px solid var(--vellum-line);
+.sheet-section {
+  padding: 16px 20px 20px;
+  border-top: 1px solid var(--hairline);
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-/* Telegraph Chronometer Console (Live Activity & Maintenance) */
-.telegraph-console {
-  background: var(--sanctum-well);
-  color: var(--sanctum-ink);
-  border: 1px solid var(--brass-line);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-folio), inset 0 2px 8px rgba(0, 0, 0, 0.55);
-  padding: 11px 15px;
-  display: flex;
-  flex-direction: column;
+.sheet-title {
+  font-family: var(--font-head);
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
   gap: 8px;
 }
 
-.telegraph-head {
+.sheet-sub {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+/* Soft Charcoal Ticker Strip (Live Activity & Maintenance) */
+.charcoal-strip {
+  background: var(--ticker-bg);
+  color: var(--ticker-ink);
+  border-radius: var(--r-sheet);
+  padding: 13px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: var(--shadow-sheet);
+}
+
+.charcoal-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-.telegraph-title {
-  font-family: var(--font-crest);
+.charcoal-title {
+  font-family: var(--font-head);
   font-size: 0.86rem;
-  letter-spacing: 0.05em;
-  color: var(--brass-bright);
+  font-weight: 700;
+  color: var(--ticker-ink);
   display: inline-flex;
   align-items: center;
   gap: 8px;
 }
 
-/* ==========================================================================
-   Guild Buttons, Brass Triggers & Lever Switches
-   ========================================================================== */
-
-.guild-btn {
+/* Fluid Pill & Soft-Squircle Buttons */
+.soft-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 35px;
-  padding: 0 14px;
-  border: 1px solid var(--vellum-line-strong);
-  border-radius: var(--r-md);
-  background: var(--vellum-bright);
+  height: 36px;
+  padding: 0 15px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--sheet-soft);
   color: var(--ink);
   font-size: 0.83rem;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
-  box-shadow: 0 1px 0 rgba(21, 35, 41, 0.12);
-  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.14s var(--ease-fluid);
 }
 
-.guild-btn:hover:not(:disabled) {
-  background: var(--vellum-hover);
-  border-color: #9e8b6b;
+.soft-btn:hover:not(:disabled) {
+  background: var(--sheet-hover);
 }
 
-.guild-btn:active:not(:disabled) {
-  transform: translateY(1px);
+.soft-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
-.guild-btn:disabled {
+.soft-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.guild-btn--brass {
-  background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 100%);
-  border-color: var(--brass-deep);
-  color: #0c181e;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 0 #6e4c16;
-}
-
-.guild-btn--brass:hover:not(:disabled) {
-  background: linear-gradient(180deg, #f0ca86 0%, #deb062 100%);
-}
-
-.guild-btn--copper {
-  background: linear-gradient(180deg, #d86240 0%, var(--copper) 100%);
-  border-color: var(--copper-deep);
-  color: #fbf8f1;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 0 #702611;
-}
-
-.guild-btn--copper:hover:not(:disabled) {
-  background: linear-gradient(180deg, #e06d4c 0%, #b84828 100%);
-}
-
-.guild-btn--sanctum {
-  background: var(--sanctum-elevated);
-  border-color: var(--brass-line);
-  color: var(--sanctum-ink);
-  box-shadow: none;
-}
-
-.guild-btn--sanctum:hover:not(:disabled) {
-  background: #203c49;
-  border-color: var(--brass);
-}
-
-.guild-btn--sanctum.is-active {
-  background: var(--brass);
-  border-color: var(--brass-bright);
-  color: #0c181e;
-}
-
-.guild-btn--ghost {
-  background: transparent;
-  border-color: transparent;
-  box-shadow: none;
-  color: var(--ink-secondary);
-}
-
-.guild-btn--ghost:hover:not(:disabled) {
-  background: var(--vellum-well);
-  color: var(--ink);
-}
-
-.guild-btn--danger {
-  background: var(--crimson-tint);
-  border-color: rgba(185, 56, 44, 0.4);
-  color: var(--crimson-ink);
-}
-
-.guild-btn--danger:hover:not(:disabled) {
-  background: var(--crimson);
-  border-color: var(--crimson);
+.soft-btn--ink {
+  background: var(--ink);
   color: #ffffff;
 }
 
-.guild-btn--sm {
-  height: 29px;
-  padding: 0 10px;
-  font-size: 0.76rem;
+.soft-btn--ink:hover:not(:disabled) {
+  background: #2b2e38;
 }
 
-.guild-btn--block {
-  width: 100%;
+.soft-btn--coral {
+  background: var(--coral);
+  color: #ffffff;
+  font-weight: 700;
 }
 
-.icon-crest-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 35px;
-  height: 35px;
-  border: 1px solid var(--brass-line);
-  border-radius: var(--r-md);
-  background: var(--sanctum-well);
-  color: var(--brass-bright);
-  transition: background-color 0.14s ease, border-color 0.14s ease;
+.soft-btn--coral:hover:not(:disabled) {
+  background: #f25a38;
 }
 
-.icon-crest-btn:hover {
-  background: var(--sanctum-elevated);
-  border-color: var(--brass);
+.soft-btn--ticker {
+  background: var(--ticker-surface);
+  color: var(--ticker-ink);
 }
 
-.icon-crest-btn--vellum {
-  background: var(--vellum-well);
-  border-color: var(--vellum-line-strong);
+.soft-btn--ticker:hover:not(:disabled) {
+  background: #323642;
+}
+
+.soft-btn--ghost {
+  background: transparent;
+  color: var(--ink-secondary);
+}
+
+.soft-btn--ghost:hover:not(:disabled) {
+  background: var(--sheet-soft);
   color: var(--ink);
 }
 
-.icon-crest-btn--vellum:hover {
-  background: var(--vellum-hover);
+.soft-btn--danger {
+  background: var(--danger-tint);
+  color: var(--danger-ink);
 }
 
-.icon-crest-btn--sm {
+.soft-btn--danger:hover:not(:disabled) {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.soft-btn--sm {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 0.76rem;
+}
+
+.soft-btn--block {
+  width: 100%;
+}
+
+.circle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--sheet-soft);
+  color: var(--ink-secondary);
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.14s var(--ease-fluid);
+}
+
+.circle-btn:hover {
+  background: var(--sheet-hover);
+  color: var(--ink);
+}
+
+.circle-btn:active {
+  transform: scale(0.95);
+}
+
+.circle-btn--sm {
   width: 30px;
   height: 30px;
 }
 
-.icon-crest-btn--flat {
+.circle-btn--ghost {
   background: transparent;
-  border-color: transparent;
 }
 
-/* Brass Detent Switch */
+/* Bouncy Pill Switch */
 .switch {
   position: relative;
   display: inline-flex;
   align-items: center;
   width: 42px;
-  height: 22px;
-  padding: 2px;
-  border: 1px solid var(--vellum-line-strong);
-  border-radius: var(--r-round);
-  background: var(--vellum-well);
-  box-shadow: inset 0 1px 3px rgba(21, 35, 41, 0.18);
-  transition: background-color 0.16s ease, border-color 0.16s ease;
+  height: 24px;
+  padding: 3px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: #dfe4ec;
+  transition: background-color 0.2s var(--ease-fluid);
   flex-shrink: 0;
 }
 
 .switch[aria-checked='true'] {
-  background: var(--jade);
-  border-color: var(--jade-ink);
+  background: var(--mint);
 }
 
 .switch:disabled {
@@ -816,33 +695,25 @@ ul, ol {
 }
 
 .switch-thumb {
-  width: 16px;
-  height: 16px;
-  border-radius: var(--r-round);
-  background: linear-gradient(180deg, #fffdf8 0%, #e7decb 100%);
-  border: 1px solid rgba(21, 35, 41, 0.25);
-  transition: transform 0.16s var(--ease-atelier);
+  width: 18px;
+  height: 18px;
+  border-radius: var(--r-pill);
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+  transition: transform 0.22s var(--ease-fluid);
 }
 
 .switch[aria-checked='true'] .switch-thumb {
-  transform: translateX(20px);
-  background: linear-gradient(180deg, #fbe5b4 0%, var(--brass) 100%);
-  border-color: #6e4c16;
+  transform: translateX(18px);
 }
 
-/* Segmented Tabs (Vellum & Sanctum variants) */
+/* Soft Pill Segmented Control */
 .segmented {
   display: inline-flex;
-  padding: 2px;
-  border: 1px solid var(--vellum-line-strong);
-  border-radius: var(--r-md);
-  background: var(--vellum-well);
+  padding: 3px;
+  border-radius: var(--r-pill);
+  background: var(--sheet-soft);
   gap: 2px;
-}
-
-.segmented--sanctum {
-  background: var(--sanctum-well);
-  border-color: var(--brass-line);
 }
 
 .segmented--full {
@@ -856,72 +727,61 @@ ul, ol {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 10px;
+  height: 30px;
+  padding: 0 12px;
   border: none;
-  border-radius: var(--r-sm);
+  border-radius: var(--r-pill);
   background: transparent;
   color: var(--ink-muted);
   font-size: 0.78rem;
-  font-weight: 700;
-  transition: background-color 0.14s ease, color 0.14s ease;
+  font-weight: 600;
+  transition: background-color 0.18s var(--ease-fluid), color 0.18s var(--ease-fluid), box-shadow 0.18s var(--ease-fluid);
 }
 
-.segmented--sanctum .segmented-item {
-  color: var(--sanctum-muted);
+.segmented-item:hover:not(.is-active) {
+  color: var(--ink);
 }
 
 .segmented-item.is-active {
-  background: var(--ink);
-  color: var(--vellum-bright);
+  background: var(--sheet);
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: 0 1px 4px rgba(20, 26, 36, 0.08);
 }
 
-.segmented--sanctum .segmented-item.is-active {
-  background: var(--brass);
-  color: #0c181e;
-}
-
-/* Vellum Inputs & Selects */
+/* Soft Filled Inputs (no harsh rectangular wire borders!) */
 .input,
 .textarea,
 .select {
   width: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--vellum-line-strong);
-  border-radius: var(--r-md);
-  background: var(--vellum-bright);
+  padding: 9px 14px;
+  border: 1.5px solid transparent;
+  border-radius: var(--r-item);
+  background: var(--sheet-soft);
   color: var(--ink);
-  font-size: 0.87rem;
-  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+  font-size: 0.88rem;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.input--sanctum {
-  background: var(--sanctum-well);
-  border-color: var(--brass-line);
-  color: var(--sanctum-ink);
-}
-
-.input--sanctum::placeholder {
-  color: var(--sanctum-muted);
+.input:hover:not(:disabled),
+.textarea:hover:not(:disabled),
+.select:hover:not(:disabled) {
+  background: #eef2f7;
 }
 
 .input:focus,
 .textarea:focus,
 .select:focus {
   outline: none;
-  border-color: var(--copper);
-  box-shadow: 0 0 0 3px rgba(200, 83, 50, 0.15);
-}
-
-.input--sanctum:focus {
-  border-color: var(--brass);
-  box-shadow: 0 0 0 3px rgba(212, 162, 83, 0.18);
+  background: var(--sheet);
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px rgba(24, 26, 31, 0.07);
 }
 
 .textarea {
   resize: vertical;
-  min-height: 76px;
-  line-height: 1.52;
+  min-height: 80px;
+  line-height: 1.55;
 }
 
 .input-with-icon {
@@ -932,13 +792,14 @@ ul, ol {
 
 .input-with-icon svg {
   position: absolute;
-  left: 11px;
-  color: var(--sanctum-muted);
+  left: 13px;
+  color: var(--ink-muted);
   pointer-events: none;
 }
 
 .input-with-icon .input {
-  padding-left: 34px;
+  padding-left: 36px;
+  border-radius: var(--r-pill);
 }
 
 .checkbox-label {
@@ -952,72 +813,56 @@ ul, ol {
 }
 
 .checkbox-label input[type='checkbox'] {
-  accent-color: var(--copper);
+  accent-color: var(--ink);
   width: 15px;
   height: 15px;
 }
 
-/* Guild Seals / Badges */
-.seal-tag {
+/* Soft Tinted Tags */
+.tag {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
-  border-radius: var(--r-sm);
-  border: 1px solid transparent;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
   font-size: 0.72rem;
   font-weight: 700;
   white-space: nowrap;
 }
 
-.seal-tag--vellum { background: var(--vellum-well); border-color: var(--vellum-line-strong); color: var(--ink-secondary); }
-.seal-tag--sanctum { background: rgba(212, 162, 83, 0.12); border-color: var(--brass-line); color: var(--brass-bright); }
-.seal-tag--jade { background: var(--jade-tint); border-color: rgba(30, 122, 104, 0.35); color: var(--jade-ink); }
-.seal-tag--copper { background: var(--copper-tint); border-color: rgba(200, 83, 50, 0.35); color: var(--copper-deep); }
-.seal-tag--amber { background: var(--amber-tint); border-color: rgba(180, 125, 24, 0.35); color: var(--amber-ink); }
-.seal-tag--cobalt { background: var(--cobalt-tint); border-color: rgba(29, 78, 120, 0.3); color: var(--cobalt-ink); }
-.seal-tag--crimson { background: var(--crimson-tint); border-color: rgba(185, 56, 44, 0.35); color: var(--crimson-ink); }
+.tag--soft { background: var(--sheet-soft); color: var(--ink-secondary); }
+.tag--mint { background: var(--mint-tint); color: var(--mint-ink); }
+.tag--coral { background: var(--coral-tint); color: var(--coral-ink); }
+.tag--sky { background: var(--sky-tint); color: var(--sky-ink); }
+.tag--sun { background: var(--sun-tint); color: var(--sun-ink); }
+.tag--danger { background: var(--danger-tint); color: var(--danger-ink); }
 
-/* Etched Brass Scale Gauges */
-.brass-gauge {
+/* Smooth Pill Progress Bars */
+.bar-track {
   position: relative;
-  height: 11px;
+  height: 9px;
   width: 100%;
-  border-radius: 2px;
-  border: 1px solid var(--vellum-line-strong);
-  background: var(--vellum-well);
+  border-radius: var(--r-pill);
+  background: var(--sheet-soft);
   overflow: hidden;
 }
 
-.brass-gauge::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: repeating-linear-gradient(
-    90deg,
-    transparent,
-    transparent calc(10% - 1px),
-    rgba(255, 255, 255, 0.5) calc(10% - 1px),
-    rgba(255, 255, 255, 0.5) 10%
-  );
-  pointer-events: none;
-}
-
-.brass-gauge-fill {
+.bar-fill {
   height: 100%;
-  transition: width 0.28s var(--ease-atelier);
+  border-radius: var(--r-pill);
+  transition: width 0.3s var(--ease-fluid);
 }
 
-.gauge--copper { background: var(--copper); }
-.gauge--jade { background: var(--jade); }
-.gauge--brass { background: #c48b31; }
-.gauge--aegean { background: var(--cobalt-ink); }
-.gauge--crimson { background: var(--crimson); }
+.bar--mint { background: var(--mint); }
+.bar--coral { background: var(--coral); }
+.bar--sky { background: var(--sky); }
+.bar--sun { background: var(--sun); }
+.bar--ink { background: var(--ink); }
+.bar--danger { background: var(--danger); }
 
 /* Utilities */
 .text-muted { color: var(--ink-muted); }
 .text-secondary { color: var(--ink-secondary); }
-.text-sanctum-muted { color: var(--sanctum-muted); }
 .text-sm { font-size: 0.85rem; }
 .text-xs { font-size: 0.75rem; }
 .mono { font-family: var(--font-code); font-variant-numeric: tabular-nums; }
@@ -1025,34 +870,31 @@ ul, ol {
 .flex-row { display: flex; align-items: center; gap: 8px; }
 .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
-/* Medallion Agent Portraits (Wax / Brass Seal Ring) */
+/* Avatars */
 .avatar {
   width: 34px;
   height: 34px;
-  border-radius: var(--r-round);
+  border-radius: var(--r-pill);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-crest);
-  font-size: 0.75rem;
+  font-family: var(--font-head);
+  font-size: 0.74rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
   flex-shrink: 0;
   overflow: hidden;
-  border: 2px solid var(--brass-bright);
-  box-shadow: 0 2px 5px rgba(12, 24, 30, 0.25);
 }
 
-.avatar--sm { width: 29px; height: 29px; font-size: 0.68rem; }
-.avatar--lg { width: 54px; height: 54px; font-size: 1rem; }
+.avatar--sm { width: 28px; height: 28px; font-size: 0.68rem; }
+.avatar--lg { width: 52px; height: 52px; font-size: 0.98rem; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 
 /* Modal & Toast */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(6, 13, 17, 0.65);
-  backdrop-filter: blur(2px);
+  background: rgba(24, 26, 31, 0.25);
+  backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1062,10 +904,9 @@ ul, ol {
 
 .modal-dialog {
   width: 100%;
-  max-width: 440px;
-  background: var(--vellum);
-  border: 1.5px solid var(--brass);
-  border-radius: var(--r-lg);
+  max-width: 420px;
+  background: var(--sheet);
+  border-radius: var(--r-sheet);
   box-shadow: var(--shadow-float);
   overflow: hidden;
 }
@@ -1074,20 +915,17 @@ ul, ol {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 18px;
-  background: var(--sanctum-plate);
-  color: var(--brass-bright);
-  border-bottom: 1px solid var(--brass-line);
+  padding: 18px 20px 8px;
 }
 
 .modal-title {
-  font-family: var(--font-crest);
-  font-size: 0.98rem;
-  letter-spacing: 0.04em;
+  font-family: var(--font-head);
+  font-size: 1rem;
+  font-weight: 700;
 }
 
 .modal-body {
-  padding: 18px;
+  padding: 10px 20px 18px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -1097,15 +935,13 @@ ul, ol {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  padding: 12px 18px;
-  border-top: 1px solid var(--vellum-line);
-  background: var(--vellum-well);
+  padding: 12px 20px 16px;
 }
 
 .toast-container {
   position: fixed;
-  bottom: 18px;
-  right: 18px;
+  bottom: 20px;
+  right: 20px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -1117,31 +953,30 @@ ul, ol {
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  background: var(--sanctum-plate);
-  color: var(--sanctum-ink);
-  border: 1px solid var(--brass);
-  padding: 10px 15px;
-  border-radius: var(--r-md);
-  font-size: 0.83rem;
+  background: var(--ink);
+  color: #ffffff;
+  padding: 10px 16px;
+  border-radius: var(--r-pill);
+  font-size: 0.82rem;
   font-weight: 600;
   box-shadow: var(--shadow-float);
   pointer-events: auto;
 }
 
 /* ==========================================================================
-   Page Grids (Exact Structural Layout Preserved)
+   Page Grids (Exact 40:60 Workspace & 2-Col Structure Preserved)
    ========================================================================== */
 
 .grid-2col {
   display: grid;
-  gap: 15px;
+  gap: 12px;
   min-height: 100%;
 }
 
 .grid-2col--workspace {
   grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr);
   height: 100%;
-  min-height: 540px;
+  min-height: 520px;
 }
 
 .grid-2col--team {
@@ -1159,12 +994,12 @@ ul, ol {
 .col-stack {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
 }
 
 /* ==========================================================================
-   PAGE 1: WORKSPACE (Blueprint Observatory + Vellum Grand Dispatch)
+   PAGE 1: WORKSPACE
    ========================================================================== */
 
 .workspace-left-col {
@@ -1172,7 +1007,7 @@ ul, ol {
   height: 100%;
 }
 
-.office-plate {
+.office-sheet {
   flex: 1;
   min-height: 0;
 }
@@ -1181,7 +1016,9 @@ ul, ol {
   position: relative;
   flex: 1;
   min-height: 300px;
-  background: #0d1d24;
+  margin: 0 12px 12px;
+  border-radius: var(--r-panel);
+  background: #f6f8fb;
   padding: 8px;
   overflow: hidden;
   display: flex;
@@ -1215,69 +1052,69 @@ ul, ol {
 }
 
 .office-agent:hover .agent-halo {
-  fill: rgba(212, 162, 83, 0.14);
-  stroke: var(--brass-bright);
-  stroke-dasharray: 3 2;
+  fill: rgba(24, 26, 31, 0.06);
+  stroke: rgba(24, 26, 31, 0.25);
+  stroke-dasharray: 4 3;
 }
 
 .office-agent.is-active .agent-halo {
-  fill: rgba(212, 162, 83, 0.24);
-  stroke: var(--brass-bright);
-  stroke-width: 1.6;
+  fill: rgba(250, 204, 21, 0.28);
+  stroke: var(--ink);
+  stroke-width: 1.5;
 }
 
-/* Brass Medallion Dock at Base of Blueprint Observatory */
+/* Floating Glass Pill Agent Dock */
 .office-dock {
   flex-shrink: 0;
-  background: rgba(9, 19, 24, 0.78);
-  border: 1px solid var(--brass-line);
-  border-radius: var(--r-md);
-  padding: 8px 11px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(10px);
+  border-radius: var(--r-pill);
+  padding: 5px 12px 5px 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  box-shadow: 0 2px 10px rgba(20, 26, 36, 0.06);
 }
 
 .office-dock-agents {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
   flex-wrap: wrap;
 }
 
-.office-dock-token {
+.office-dock-pill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 4px 10px 4px 5px;
-  border: 1px solid var(--brass-line);
-  border-radius: var(--r-round);
-  background: var(--sanctum-elevated);
+  padding: 4px 11px 4px 4px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--sheet-soft);
   font-size: 0.76rem;
   font-weight: 700;
-  color: var(--sanctum-ink);
-  transition: background-color 0.14s ease, border-color 0.14s ease;
+  color: var(--ink);
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.14s var(--ease-fluid);
 }
 
-.office-dock-token:hover {
-  border-color: var(--brass-bright);
+.office-dock-pill:hover {
+  background: var(--sheet-hover);
 }
 
-.office-dock-token.is-active {
-  background: linear-gradient(180deg, var(--brass-bright) 0%, var(--brass) 100%);
-  border-color: var(--brass-bright);
-  color: #0c181e;
+.office-dock-pill.is-active {
+  background: var(--ink);
+  color: #ffffff;
 }
 
-.office-dock-token.is-active .dock-room-tag {
-  color: #2c2008;
+.office-dock-pill.is-active .dock-room-tag {
+  color: rgba(255, 255, 255, 0.68);
 }
 
 .dock-room-tag {
   font-size: 0.7rem;
   font-weight: 500;
-  color: var(--sanctum-muted);
+  color: var(--ink-muted);
 }
 
 .agent-popover {
@@ -1285,11 +1122,10 @@ ul, ol {
   left: 12px;
   right: 12px;
   bottom: 12px;
-  background: var(--vellum-bright);
-  color: var(--ink);
-  border: 1.5px solid var(--brass);
-  border-radius: var(--r-lg);
-  padding: 14px 16px;
+  background: rgba(255, 255, 255, 0.97);
+  backdrop-filter: blur(12px);
+  border-radius: var(--r-panel);
+  padding: 15px 16px;
   box-shadow: var(--shadow-float);
   display: flex;
   flex-direction: column;
@@ -1300,17 +1136,16 @@ ul, ol {
 .agent-popover-activity {
   font-size: 0.83rem;
   color: var(--ink);
-  background: var(--vellum-well);
-  border: 1px solid var(--vellum-line);
-  border-radius: var(--r-sm);
-  padding: 8px 11px;
+  background: var(--sheet-soft);
+  border-radius: var(--r-item);
+  padding: 9px 12px;
 }
 
 .activity-log {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  max-height: 104px;
+  max-height: 98px;
   overflow-y: auto;
   font-family: var(--font-code);
   font-size: 0.72rem;
@@ -1321,16 +1156,16 @@ ul, ol {
   display: flex;
   gap: 10px;
   padding: 1px 0;
-  color: #d3e0e6;
+  color: #d7dce5;
 }
 
 .activity-time {
-  color: var(--brass-bright);
+  color: #6ee7b7;
   flex-shrink: 0;
 }
 
-/* Grand Dispatch Chat Hub (Vellum Folio) */
-.chat-folio {
+/* Fluid Chat Hub with Floating Capsule Composer */
+.chat-sheet {
   height: 100%;
   min-height: 0;
 }
@@ -1351,16 +1186,13 @@ ul, ol {
   flex-direction: column;
   gap: 4px;
   flex-shrink: 0;
-  border-right: 0 solid var(--vellum-line-strong);
-  background: var(--vellum-well);
-  transition: width 0.2s var(--ease-atelier), opacity 0.14s ease, padding 0.2s var(--ease-atelier);
+  transition: width 0.22s var(--ease-fluid), opacity 0.15s ease, padding 0.22s var(--ease-fluid);
 }
 
 .chat-hub-layout.is-sidebar-open .chat-channels {
-  width: 228px;
+  width: 224px;
   opacity: 1;
-  padding: 10px;
-  border-right-width: 1px;
+  padding: 4px 10px 14px 14px;
   overflow-y: auto;
   pointer-events: auto;
 }
@@ -1369,23 +1201,22 @@ ul, ol {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid transparent;
-  border-radius: var(--r-md);
+  padding: 9px 11px;
+  border: none;
+  border-radius: var(--r-item);
   background: transparent;
   text-align: left;
   font-size: 0.85rem;
   width: 100%;
-  transition: background-color 0.14s ease, border-color 0.14s ease;
+  transition: background-color 0.14s ease;
 }
 
 .channel-btn:hover {
-  background: var(--vellum-hover);
+  background: var(--sheet-soft);
 }
 
 .channel-btn.is-active {
-  background: var(--vellum-bright);
-  border-color: var(--vellum-line-strong);
+  background: var(--sheet-soft);
   font-weight: 700;
 }
 
@@ -1417,27 +1248,23 @@ ul, ol {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  background:
-    linear-gradient(rgba(184, 167, 137, 0.12) 1px, transparent 1px),
-    var(--vellum);
-  background-size: 100% 28px;
 }
 
 .chat-messages {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 20px 22px;
+  padding: 12px 22px 16px;
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 14px;
 }
 
 .chat-row {
   display: flex;
   align-items: flex-end;
-  gap: 11px;
-  max-width: 82%;
+  gap: 10px;
+  max-width: 80%;
 }
 
 .chat-row--agent {
@@ -1449,94 +1276,129 @@ ul, ol {
   flex-direction: row-reverse;
 }
 
-.dispatch-note {
-  padding: 11px 15px;
-  border-radius: var(--r-md);
+.chat-bubble {
+  padding: 11px 16px;
+  border-radius: 18px;
   font-size: 0.9rem;
-  line-height: 1.54;
+  line-height: 1.52;
 }
 
-.dispatch-note--agent {
-  background: var(--vellum-bright);
-  border: 1px solid var(--vellum-line-strong);
+.chat-bubble--agent {
+  background: var(--sheet-soft);
   color: var(--ink);
-  box-shadow: 0 2px 5px rgba(21, 35, 41, 0.06);
+  border-bottom-left-radius: 6px;
 }
 
-.dispatch-note--user {
-  background: linear-gradient(180deg, #17303b 0%, #10222a 100%);
-  border: 1px solid var(--brass-line-strong);
-  color: var(--sanctum-ink);
-  box-shadow: 0 3px 8px rgba(12, 24, 30, 0.2);
+.chat-bubble--user {
+  background: var(--ink);
+  color: #ffffff;
+  border-bottom-right-radius: 6px;
 }
 
-.dispatch-sender {
-  font-family: var(--font-crest);
-  font-size: 0.74rem;
-  letter-spacing: 0.04em;
-  margin-bottom: 3px;
-  color: var(--copper-deep);
+.chat-sender {
+  font-size: 0.71rem;
+  font-weight: 700;
+  margin-bottom: 2px;
+  color: var(--ink-muted);
 }
 
-.dispatch-note--user .dispatch-sender {
-  color: var(--brass-bright);
+.chat-bubble--user .chat-sender {
+  color: rgba(255, 255, 255, 0.65);
 }
 
-.chat-composer {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--vellum-line-strong);
-  background: var(--vellum-bright);
+/* Signature Floating Capsule Composer */
+.chat-composer-wrap {
+  padding: 6px 16px 16px;
   flex-shrink: 0;
 }
 
-.chat-composer .input {
-  height: 40px;
+.chat-capsule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px 5px 18px;
+  border-radius: var(--r-pill);
+  background: var(--sheet-soft);
+  border: 1.5px solid transparent;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.chat-composer .guild-btn--copper {
-  height: 40px;
-  padding: 0 18px;
+.chat-capsule:focus-within {
+  background: var(--sheet);
+  border-color: var(--ink);
+  box-shadow: 0 4px 16px rgba(20, 26, 36, 0.08);
+}
+
+.chat-capsule-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  height: 36px;
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.chat-capsule-input:focus {
+  outline: none;
+}
+
+.chat-capsule-send {
+  height: 36px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--r-pill);
+  background: var(--coral);
+  color: #ffffff;
+  font-size: 0.83rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.15s ease, transform 0.14s var(--ease-fluid);
+}
+
+.chat-capsule-send:hover {
+  background: #f25a38;
+}
+
+.chat-capsule-send:active {
+  transform: scale(0.96);
 }
 
 /* ==========================================================================
-   PAGE 2: TEAM & SKILLS (Automaton Roster & Grimoire)
+   PAGE 2: TEAM & SKILLS
    ========================================================================== */
 
 .roster-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
-  gap: 11px;
+  grid-template-columns: repeat(auto-fill, minmax(154px, 1fr));
+  gap: 10px;
   max-height: 300px;
   overflow-y: auto;
   padding: 2px;
 }
 
-.roster-dossier {
-  border: 1px solid var(--vellum-line-strong);
-  border-radius: var(--r-md);
-  padding: 14px 12px;
-  background: var(--vellum-bright);
+.roster-tile {
+  border-radius: var(--r-panel);
+  padding: 16px 12px 14px;
+  background: var(--sheet-soft);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
   gap: 6px;
   cursor: pointer;
-  transition: border-color 0.14s ease, background-color 0.14s ease, transform 0.14s ease;
+  transition: background-color 0.16s ease, transform 0.16s var(--ease-fluid);
 }
 
-.roster-dossier:hover {
-  border-color: var(--brass-deep);
-  transform: translateY(-1px);
+.roster-tile:hover {
+  background: var(--sheet-hover);
+  transform: translateY(-2px);
 }
 
-.roster-dossier.is-selected {
-  background: var(--amber-tint);
-  border-color: var(--copper);
-  box-shadow: 0 0 0 1px var(--copper);
+.roster-tile.is-selected {
+  background: var(--sun-tint);
+  box-shadow: inset 0 0 0 1.5px #eab308;
 }
 
 .roster-list {
@@ -1552,42 +1414,48 @@ ul, ol {
   grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 12px;
-  padding: 9px 12px;
-  border: 1px solid var(--vellum-line);
-  border-radius: var(--r-md);
-  background: var(--vellum-bright);
+  padding: 10px 14px;
+  border-radius: var(--r-item);
+  background: var(--sheet-soft);
   cursor: pointer;
-  transition: background-color 0.12s ease, border-color 0.12s ease;
+  transition: background-color 0.14s ease;
 }
 
 .roster-list-row:hover {
-  border-color: var(--brass-deep);
+  background: var(--sheet-hover);
 }
 
 .roster-list-row.is-selected {
-  background: var(--amber-tint);
-  border-color: var(--copper);
+  background: var(--sun-tint);
+  box-shadow: inset 0 0 0 1.5px #eab308;
 }
 
 .profile-bench {
+  margin: 0 14px 14px;
   padding: 18px;
-  border-top: 3px double var(--vellum-line-strong);
-  background: var(--vellum-bright);
+  border-radius: var(--r-panel);
+  background: var(--sheet-soft);
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
+.profile-bench .input,
+.profile-bench .textarea,
+.profile-bench .select {
+  background: var(--sheet);
+}
+
 .profile-bench.is-disabled {
-  background: var(--vellum-disabled);
+  background: var(--sheet-disabled);
   color: var(--ink-disabled);
+  opacity: 0.72;
 }
 
 .profile-bench.is-disabled .input,
 .profile-bench.is-disabled .textarea,
 .profile-bench.is-disabled .select {
-  background: #ded7c8;
-  border-color: var(--vellum-line);
+  background: #eaedf2;
   color: var(--ink-disabled);
   cursor: not-allowed;
 }
@@ -1619,8 +1487,8 @@ ul, ol {
 }
 
 .field-label {
-  font-size: 0.78rem;
-  font-weight: 700;
+  font-size: 0.76rem;
+  font-weight: 600;
   color: var(--ink-secondary);
 }
 
@@ -1629,27 +1497,27 @@ ul, ol {
 }
 
 .dropzone {
-  border: 1.5px dashed var(--brass-line-strong);
-  border-radius: var(--r-md);
-  padding: 20px 14px;
+  border: 1.5px dashed rgba(24, 26, 31, 0.16);
+  border-radius: var(--r-panel);
+  padding: 22px 14px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  background: rgba(9, 19, 24, 0.45);
-  color: var(--sanctum-ink);
+  background: var(--sheet-soft);
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .dropzone.is-dragover {
-  background: rgba(212, 162, 83, 0.16);
-  border-color: var(--brass-bright);
+  background: var(--mint-tint);
+  border-color: var(--mint);
 }
 
 .skill-list {
   display: flex;
   flex-direction: column;
+  gap: 6px;
 }
 
 .skill-row {
@@ -1657,16 +1525,13 @@ ul, ol {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 11px 0;
-  border-bottom: 1px solid var(--brass-line);
-}
-
-.skill-row:last-child {
-  border-bottom: none;
+  padding: 10px 12px;
+  border-radius: var(--r-item);
+  background: var(--sheet-soft);
 }
 
 /* ==========================================================================
-   PAGE 3: MEMORY EXPLORER (Dark Astrolabe Tree + Vellum Manuscript)
+   PAGE 3: MEMORY EXPLORER
    ========================================================================== */
 
 .tree-container {
@@ -1683,26 +1548,25 @@ ul, ol {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px 8px;
-  border: 1px solid transparent;
-  border-radius: var(--r-sm);
+  padding: 7px 10px;
+  border: none;
+  border-radius: 10px;
   background: transparent;
-  color: var(--sanctum-muted);
+  color: var(--ink-secondary);
   text-align: left;
   transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .tree-folder-btn:hover,
 .tree-file-btn:hover {
-  background: var(--sanctum-elevated);
-  color: var(--sanctum-ink);
+  background: var(--sheet-soft);
+  color: var(--ink);
 }
 
 .tree-file-btn.is-active {
-  background: rgba(212, 162, 83, 0.16);
-  border-color: var(--brass-line);
-  color: var(--brass-bright);
-  font-weight: 700;
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .tree-children {
@@ -1720,71 +1584,65 @@ ul, ol {
 }
 
 .calendar-day {
-  height: 30px;
-  border: 1px solid rgba(212, 162, 83, 0.18);
-  border-radius: var(--r-sm);
-  background: var(--sanctum-well);
-  color: var(--sanctum-muted);
+  height: 32px;
+  border: none;
+  border-radius: 9px;
+  background: var(--sheet-soft);
+  color: var(--ink-secondary);
   font-size: 0.76rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  transition: background-color 0.12s ease;
+  transition: background-color 0.14s ease, transform 0.12s ease;
 }
 
 .calendar-day:hover:not(.calendar-day--empty) {
-  background: var(--sanctum-elevated);
-  color: var(--sanctum-ink);
+  background: var(--sheet-hover);
+  color: var(--ink);
 }
 
 .calendar-day--empty {
-  border-color: transparent;
   background: transparent;
   pointer-events: none;
 }
 
 .calendar-day.has-note {
-  background: rgba(212, 162, 83, 0.22);
-  border-color: var(--brass);
-  color: var(--brass-bright);
+  background: var(--sun-tint);
+  color: var(--ink);
   font-weight: 700;
 }
 
 .calendar-day.is-active {
-  background: var(--brass);
-  border-color: var(--brass-bright);
-  color: #0c181e;
-  font-weight: 800;
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 700;
 }
 
 .md-viewer {
   flex: 1;
   min-height: 380px;
-  padding: 26px 32px;
+  padding: 20px 28px 26px;
   overflow-y: auto;
-  background: var(--vellum-bright);
   max-width: 74ch;
 }
 
 .md-viewer h1 {
-  font-family: var(--font-crest);
-  font-size: 1.65rem;
-  font-weight: 400;
-  letter-spacing: 0.02em;
+  font-family: var(--font-head);
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
   line-height: 1.25;
   margin-bottom: 10px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--vellum-line);
   color: var(--ink);
 }
 
 .md-viewer h2 {
-  font-family: var(--font-crest);
-  font-size: 1.1rem;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  margin-top: 24px;
-  margin-bottom: 10px;
-  color: var(--copper-deep);
+  font-family: var(--font-head);
+  font-size: 1.04rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  margin-top: 22px;
+  margin-bottom: 8px;
+  color: var(--ink);
 }
 
 .md-viewer p {
@@ -1804,16 +1662,18 @@ ul, ol {
 }
 
 .md-editor-textarea {
-  width: 100%;
+  width: calc(100% - 28px);
   flex: 1;
   min-height: 380px;
-  padding: 22px 26px;
+  margin: 0 14px;
+  padding: 18px 20px;
   border: none;
+  border-radius: var(--r-panel);
   font-family: var(--font-code);
   font-size: 0.84rem;
   line-height: 1.65;
   resize: none;
-  background: var(--vellum-bright);
+  background: var(--sheet-soft);
   color: var(--ink);
 }
 
@@ -1824,13 +1684,12 @@ ul, ol {
 .graph-svg {
   width: 100%;
   height: 220px;
-  border: 1px solid var(--brass-line);
-  border-radius: var(--r-md);
-  background: var(--sanctum-well);
+  border-radius: var(--r-panel);
+  background: var(--sheet-soft);
 }
 
 /* ==========================================================================
-   PAGE 4 & 5: TREASURY, CIPHER VAULT & ENGINE ROOM
+   PAGE 4 & 5: API & SYSTEM
    ========================================================================== */
 
 .balance-grid {
@@ -1839,26 +1698,25 @@ ul, ol {
   gap: 12px;
 }
 
-.treasury-plaque {
-  padding: 15px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--vellum-line-strong);
-  background: var(--vellum-bright);
+.soft-stat-card {
+  padding: 16px 18px;
+  border-radius: var(--r-panel);
+  background: var(--sheet-soft);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
-.treasury-plaque--sanctum {
-  background: linear-gradient(180deg, #152a35 0%, #0e1d24 100%);
-  border-color: var(--brass);
-  color: var(--sanctum-ink);
+.soft-stat-card--dark {
+  background: var(--ink);
+  color: #ffffff;
 }
 
 .balance-amount {
-  font-family: var(--font-crest);
-  font-size: 1.9rem;
-  letter-spacing: 0.01em;
+  font-family: var(--font-head);
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
@@ -1866,7 +1724,7 @@ ul, ol {
 .rate-limit-item {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
 .burn-row {
@@ -1882,10 +1740,9 @@ ul, ol {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px;
   align-items: center;
-  padding: 7px 10px;
-  border: 1px solid var(--vellum-line-strong);
-  border-radius: var(--r-md);
-  background: var(--vellum-well);
+  padding: 6px 8px 6px 14px;
+  border-radius: var(--r-pill);
+  background: var(--sheet-soft);
 }
 
 .key-row-input-wrap {
@@ -1917,18 +1774,15 @@ ul, ol {
   outline: none;
 }
 
-.mcp-row {
+.mcp-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 13px 0;
-  border-bottom: 1px solid var(--brass-line);
+  padding: 13px 15px;
+  border-radius: var(--r-panel);
+  background: var(--sheet-soft);
   flex-wrap: wrap;
-}
-
-.mcp-row:last-child {
-  border-bottom: none;
 }
 
 .service-row {
@@ -1936,13 +1790,10 @@ ul, ol {
   grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 10px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--vellum-line);
+  padding: 9px 12px;
+  border-radius: var(--r-item);
+  background: var(--sheet-soft);
   font-size: 0.84rem;
-}
-
-.service-row:last-child {
-  border-bottom: none;
 }
 
 /* ==========================================================================
@@ -1960,30 +1811,29 @@ ul, ol {
 }
 
 @media (max-width: 640px) {
+  .app-shell {
+    padding: 8px;
+    gap: 8px;
+  }
+
   .app-header {
-    padding: 0 10px;
+    padding: 0 8px;
     gap: 6px;
   }
 
-  .brand-name {
-    font-size: 0.96rem;
+  .brand-btn {
+    font-size: 0.9rem;
+    gap: 7px;
+    white-space: nowrap;
   }
 
-  .brand-sub {
-    display: none;
-  }
-
-  .hermes-seal {
-    width: 28px;
-    height: 28px;
+  .brand-badge {
+    width: 25px;
+    height: 25px;
   }
 
   .hide-mobile {
     display: none;
-  }
-
-  .page-container {
-    padding: 10px;
   }
 
   .office-stage {

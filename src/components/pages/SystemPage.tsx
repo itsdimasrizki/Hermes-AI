@@ -16,9 +16,9 @@ import { Modal, Switch } from '@/components/ui/Primitives';
 
 function getMcpStatusStyle(status: string) {
   const s = status.toLowerCase();
-  if (s.includes('connected')) return { jewel: 'jewel--jade', seal: 'seal-tag--jade' };
-  if (s.includes('expired') || s.includes('error')) return { jewel: 'jewel--crimson', seal: 'seal-tag--crimson' };
-  return { jewel: 'jewel--brass', seal: 'seal-tag--sanctum' };
+  if (s.includes('connected')) return { dot: 'dot--mint', tag: 'tag--mint' };
+  if (s.includes('expired') || s.includes('error')) return { dot: 'dot--danger', tag: 'tag--danger' };
+  return { dot: 'dot--sky', tag: 'tag--sky' };
 }
 
 export function SystemPage() {
@@ -59,17 +59,17 @@ export function SystemPage() {
   return (
     <>
       <div className="grid-2col grid-2col--equal">
-        {/* Left Column: Sanctum MCP Relays + Vellum OAuth Bridge */}
+        {/* Left Column: MCP Integrations + OAuth Bridge */}
         <div className="col-stack">
-          <section className="astrolabe-plate" style={{ flex: 1 }}>
-            <div className="astrolabe-head">
+          <section className="fluid-sheet" style={{ flex: 1 }}>
+            <div className="sheet-head">
               <div className="flex-row">
-                <h2 className="astrolabe-title">MCP Integrations</h2>
-                <span className="seal-tag seal-tag--sanctum">lazy: true</span>
+                <h2 className="sheet-title">MCP Integrations</h2>
+                <span className="tag tag--sky">lazy: true</span>
               </div>
               <button
                 type="button"
-                className="guild-btn guild-btn--brass guild-btn--sm"
+                className="soft-btn soft-btn--ink soft-btn--sm"
                 onClick={() => setAddMcpOpen(true)}
               >
                 <Plus size={14} strokeWidth={2.2} />
@@ -77,35 +77,36 @@ export function SystemPage() {
               </button>
             </div>
 
-            <div className="vellum-body" style={{ gap: 0 }}>
+            <div className="sheet-body" style={{ gap: 8 }}>
               {system.mcpIntegrations.map((mcp) => {
                 const badge = getMcpStatusStyle(mcp.status);
                 return (
-                  <div key={mcp.id} className="mcp-row">
+                  <div key={mcp.id} className="mcp-item">
                     <div>
                       <div className="flex-row">
-                        <span className={`jewel ${badge.jewel}`} aria-hidden="true" />
+                        <span className={`dot ${badge.dot}`} aria-hidden="true" />
                         <strong style={{ fontSize: '0.9rem' }}>{mcp.name}</strong>
-                        <span className="text-xs text-sanctum-muted">{mcp.transport}</span>
+                        <span className="text-xs text-muted">{mcp.transport}</span>
                       </div>
                       <div style={{ marginTop: 6 }}>
-                        <span className={`seal-tag ${badge.seal}`}>{mcp.status}</span>
+                        <span className={`tag ${badge.tag}`}>{mcp.status}</span>
                       </div>
                     </div>
 
                     <div className="flex-row">
                       <button
                         type="button"
-                        className="guild-btn guild-btn--sanctum guild-btn--sm"
+                        className="soft-btn soft-btn--sm"
+                        style={{ background: 'var(--sheet)' }}
                         onClick={() => {
                           showToast(`${mcp.name}: ${mcp.actionLabel}`);
                           addActivityLog(`[MCP] Triggered "${mcp.actionLabel}" on ${mcp.name}`);
                         }}
                       >
                         {mcp.actionLabel === 'Config' ? (
-                          <Settings size={13} strokeWidth={1.8} />
+                          <Settings size={13} strokeWidth={1.9} />
                         ) : (
-                          <KeyRound size={13} strokeWidth={1.8} />
+                          <KeyRound size={13} strokeWidth={1.9} />
                         )}
                         <span>{mcp.actionLabel}</span>
                       </button>
@@ -133,16 +134,16 @@ export function SystemPage() {
             </div>
           </section>
 
-          <section className="vellum-folio">
-            <div className="vellum-head">
-              <h2 className="vellum-title">
-                <Link2 size={15} strokeWidth={1.8} color="var(--copper)" />
+          <section className="fluid-sheet">
+            <div className="sheet-head">
+              <h2 className="sheet-title">
+                <Link2 size={15} strokeWidth={2} color="var(--coral)" />
                 <span>OAuth Callback Bridge</span>
               </h2>
-              <span className="seal-tag seal-tag--vellum">Anti-Localhost</span>
+              <span className="tag tag--soft">Anti-Localhost</span>
             </div>
 
-            <form className="vellum-body" onSubmit={handleOAuthSubmit}>
+            <form className="sheet-body" onSubmit={handleOAuthSubmit}>
               <input
                 type="url"
                 className="input mono"
@@ -151,8 +152,8 @@ export function SystemPage() {
                 onChange={(e) => setOauthUrl(e.target.value)}
               />
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <button type="submit" className="guild-btn guild-btn--copper guild-btn--sm">
-                  <Send size={13} strokeWidth={1.9} />
+                <button type="submit" className="soft-btn soft-btn--coral soft-btn--sm">
+                  <Send size={13} strokeWidth={2.1} />
                   <span>Submit Code</span>
                 </button>
               </div>
@@ -160,17 +161,17 @@ export function SystemPage() {
           </section>
         </div>
 
-        {/* Right Column: Vellum VPS Health + Telegraph Maintenance Console */}
+        {/* Right Column: VPS Health + Maintenance Strip */}
         <div className="col-stack">
-          <section className="vellum-folio" style={{ flex: 1 }}>
-            <div className="vellum-head">
+          <section className="fluid-sheet" style={{ flex: 1 }}>
+            <div className="sheet-head">
               <div className="flex-row">
-                <h2 className="vellum-title">VPS Health</h2>
-                <span className="seal-tag seal-tag--jade mono">{system.vps.hostname}</span>
+                <h2 className="sheet-title">VPS Health</h2>
+                <span className="tag tag--mint mono">{system.vps.hostname}</span>
               </div>
               <button
                 type="button"
-                className="guild-btn guild-btn--sm"
+                className="soft-btn soft-btn--sm"
                 onClick={() => {
                   const delta = Math.floor(Math.random() * 21) - 10;
                   const nextRam = Math.max(420, Math.min(780, system.vps.ramUsed + delta));
@@ -185,12 +186,12 @@ export function SystemPage() {
                   showToast('Metrik VPS diperbarui');
                 }}
               >
-                <RefreshCw size={13} strokeWidth={1.8} />
+                <RefreshCw size={13} strokeWidth={2} />
                 <span>Refresh</span>
               </button>
             </div>
 
-            <div className="vellum-body">
+            <div className="sheet-body">
               <div className="rate-limit-item">
                 <div className="flex-between text-xs">
                   <span>
@@ -201,9 +202,9 @@ export function SystemPage() {
                   </span>
                   <span className="mono text-secondary">{ramPct}%</span>
                 </div>
-                <div className="brass-gauge">
+                <div className="bar-track">
                   <div
-                    className={`brass-gauge-fill ${ramPct > 75 ? 'gauge--crimson' : 'gauge--copper'}`}
+                    className={`bar-fill ${ramPct > 75 ? 'bar--danger' : 'bar--coral'}`}
                     style={{ width: `${ramPct}%` }}
                   />
                 </div>
@@ -219,8 +220,8 @@ export function SystemPage() {
                   </span>
                   <span className="mono text-secondary">{swapPct}%</span>
                 </div>
-                <div className="brass-gauge">
-                  <div className="brass-gauge-fill gauge--brass" style={{ width: `${swapPct}%` }} />
+                <div className="bar-track">
+                  <div className="bar-fill bar--sun" style={{ width: `${swapPct}%` }} />
                 </div>
               </div>
 
@@ -234,36 +235,37 @@ export function SystemPage() {
                   </span>
                   <span className="mono text-secondary">{diskPct}%</span>
                 </div>
-                <div className="brass-gauge">
-                  <div className="brass-gauge-fill gauge--aegean" style={{ width: `${diskPct}%` }} />
+                <div className="bar-track">
+                  <div className="bar-fill bar--sky" style={{ width: `${diskPct}%` }} />
                 </div>
               </div>
             </div>
 
-            <div className="vellum-section">
+            <div className="sheet-section">
               <div className="flex-between">
-                <h3 className="vellum-title" style={{ fontSize: '0.92rem' }}>
+                <h3 className="sheet-title" style={{ fontSize: '0.94rem' }}>
                   Active Services
                 </h3>
                 <span className="text-xs text-muted mono">systemd</span>
               </div>
 
-              <div>
+              <div className="col-stack" style={{ gap: 6 }}>
                 {system.services.map((svc) => (
                   <div key={svc.name} className="service-row">
                     <span className="mono text-xs" style={{ fontWeight: 600 }}>
                       {svc.name}
                     </span>
-                    <span className="seal-tag seal-tag--jade">{svc.status}</span>
+                    <span className="tag tag--mint">{svc.status}</span>
                     <button
                       type="button"
-                      className="guild-btn guild-btn--sm guild-btn--ghost"
+                      className="soft-btn soft-btn--sm"
+                      style={{ background: 'var(--sheet)' }}
                       onClick={() => {
                         addActivityLog(`[systemd] Restarted ${svc.name}`);
                         showToast(`Restarted ${svc.name}`);
                       }}
                     >
-                      <RotateCcw size={12} strokeWidth={1.8} />
+                      <RotateCcw size={12} strokeWidth={2} />
                       <span>Restart</span>
                     </button>
                   </div>
@@ -272,28 +274,28 @@ export function SystemPage() {
             </div>
           </section>
 
-          {/* Telegraph Maintenance Console */}
-          <section className="telegraph-console">
+          {/* Maintenance Strip */}
+          <section className="charcoal-strip">
             <div className="flex-between" style={{ flexWrap: 'wrap', gap: 10 }}>
-              <div className="telegraph-title">
-                <span className="jewel jewel--brass" aria-hidden="true" />
+              <div className="charcoal-title">
+                <span className="dot dot--sun" aria-hidden="true" />
                 <span>Maintenance</span>
               </div>
               <div className="flex-row">
                 <button
                   type="button"
-                  className="guild-btn guild-btn--sm guild-btn--brass"
+                  className="soft-btn soft-btn--sm soft-btn--coral"
                   onClick={() => {
                     addActivityLog('[systemd] Restarted all 4 services');
                     showToast('Semua service systemd di-restart');
                   }}
                 >
-                  <RotateCcw size={13} strokeWidth={2} />
+                  <RotateCcw size={13} strokeWidth={2.1} />
                   <span>Restart All</span>
                 </button>
                 <button
                   type="button"
-                  className="guild-btn guild-btn--sm guild-btn--sanctum"
+                  className="soft-btn soft-btn--sm soft-btn--ticker"
                   onClick={() => {
                     const nextRam = Math.max(450, system.vps.ramUsed - 32);
                     setState((prev) => ({
@@ -307,7 +309,7 @@ export function SystemPage() {
                     showToast('Temp cache dibersihkan');
                   }}
                 >
-                  <Trash2 size={13} strokeWidth={1.8} />
+                  <Trash2 size={13} strokeWidth={1.9} />
                   <span>Clear Temp Cache</span>
                 </button>
               </div>
@@ -322,12 +324,12 @@ export function SystemPage() {
         onClose={() => setAddMcpOpen(false)}
         footer={
           <>
-            <button type="button" className="guild-btn" onClick={() => setAddMcpOpen(false)}>
+            <button type="button" className="soft-btn" onClick={() => setAddMcpOpen(false)}>
               Cancel
             </button>
             <button
               type="button"
-              className="guild-btn guild-btn--copper"
+              className="soft-btn soft-btn--ink"
               onClick={() => {
                 const trimmed = newMcpName.trim();
                 if (!trimmed) {

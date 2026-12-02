@@ -173,12 +173,12 @@ export function TeamPage() {
 
   return (
     <div className="grid-2col grid-2col--team">
-      {/* Left Column: Vellum Employee Studio & Edit Dossier */}
-      <section className="vellum-folio">
-        <div className="vellum-head">
+      {/* Left Column: Employee Studio & Edit Profile */}
+      <section className="fluid-sheet">
+        <div className="sheet-head">
           <div className="flex-row">
-            <h2 className="vellum-title">Employee Studio</h2>
-            <span className="seal-tag seal-tag--vellum tabular">{state.employees.length}</span>
+            <h2 className="sheet-title">Employee Studio</h2>
+            <span className="tag tag--soft tabular">{state.employees.length}</span>
           </div>
 
           <div className="flex-row">
@@ -188,7 +188,7 @@ export function TeamPage() {
                 className={`segmented-item ${state.rosterViewMode === 'card' ? 'is-active' : ''}`}
                 onClick={() => setState((prev) => ({ ...prev, rosterViewMode: 'card' }))}
               >
-                <LayoutGrid size={14} strokeWidth={1.8} />
+                <LayoutGrid size={14} strokeWidth={1.9} />
                 <span>Card</span>
               </button>
               <button
@@ -196,14 +196,14 @@ export function TeamPage() {
                 className={`segmented-item ${state.rosterViewMode === 'list' ? 'is-active' : ''}`}
                 onClick={() => setState((prev) => ({ ...prev, rosterViewMode: 'list' }))}
               >
-                <List size={14} strokeWidth={1.8} />
+                <List size={14} strokeWidth={1.9} />
                 <span>List</span>
               </button>
             </div>
 
             <button
               type="button"
-              className="guild-btn guild-btn--copper guild-btn--sm"
+              className="soft-btn soft-btn--coral soft-btn--sm"
               onClick={handleAddEmployee}
             >
               <Plus size={14} strokeWidth={2.2} />
@@ -213,7 +213,7 @@ export function TeamPage() {
         </div>
 
         {/* Roster Body (Card or List View — no empty +New card) */}
-        <div className="vellum-body">
+        <div className="sheet-body">
           {state.rosterViewMode === 'list' ? (
             <div className="roster-list">
               {state.employees.map((emp) => {
@@ -240,12 +240,12 @@ export function TeamPage() {
                       <div className="text-xs text-muted">{emp.role}</div>
                     </div>
                     <span className="mono text-xs text-muted">{emp.model}</span>
-                    <span className="seal-tag seal-tag--amber">
+                    <span className="tag tag--sky">
                       {emp.characterAsset || 'stick-default'}
                     </span>
                     <button
                       type="button"
-                      className="guild-btn guild-btn--sm guild-btn--ghost"
+                      className="soft-btn soft-btn--sm soft-btn--ghost"
                       onClick={(e) => {
                         e.stopPropagation();
                         setState((prev) => ({
@@ -255,7 +255,7 @@ export function TeamPage() {
                         }));
                       }}
                     >
-                      <MessageSquare size={13} strokeWidth={1.8} />
+                      <MessageSquare size={13} strokeWidth={1.9} />
                       <span>DM</span>
                     </button>
                   </div>
@@ -269,7 +269,7 @@ export function TeamPage() {
                 return (
                   <div
                     key={emp.id}
-                    className={`roster-dossier ${isSelected ? 'is-selected' : ''}`}
+                    className={`roster-tile ${isSelected ? 'is-selected' : ''}`}
                     onClick={() =>
                       setState((prev) => ({
                         ...prev,
@@ -280,8 +280,9 @@ export function TeamPage() {
                     <AgentAvatar employee={emp} size="lg" />
                     <div
                       style={{
-                        fontFamily: 'var(--font-crest)',
-                        fontSize: '0.95rem',
+                        fontFamily: 'var(--font-head)',
+                        fontWeight: 700,
+                        fontSize: '0.96rem',
                         marginTop: 2,
                       }}
                     >
@@ -292,8 +293,8 @@ export function TeamPage() {
                     </div>
                     <button
                       type="button"
-                      className="guild-btn guild-btn--sm"
-                      style={{ marginTop: 4 }}
+                      className="soft-btn soft-btn--sm"
+                      style={{ marginTop: 4, background: 'var(--sheet)' }}
                       onClick={(e) => {
                         e.stopPropagation();
                         setState((prev) => ({
@@ -303,7 +304,7 @@ export function TeamPage() {
                         }));
                       }}
                     >
-                      <MessageSquare size={13} strokeWidth={1.8} />
+                      <MessageSquare size={13} strokeWidth={1.9} />
                       <span>Chat DM</span>
                     </button>
                   </div>
@@ -319,27 +320,27 @@ export function TeamPage() {
           onSubmit={handleSaveProfile}
         >
           <div className="flex-between">
-            <h3 className="vellum-title">
+            <h3 className="sheet-title" style={{ fontSize: '0.95rem' }}>
               {selected ? (
                 <>
                   <span>Edit Profile</span>
-                  <span className="seal-tag seal-tag--copper">{selected.handle}</span>
+                  <span className="tag tag--coral">{selected.handle}</span>
                 </>
               ) : (
                 <>
                   <span>Edit Profile</span>
-                  <span className="vellum-sub">Pilih agen di atas untuk mengedit</span>
+                  <span className="sheet-sub">Pilih agen di atas untuk mengedit</span>
                 </>
               )}
             </h3>
             {selected && (
               <button
                 type="button"
-                className="icon-crest-btn icon-crest-btn--vellum icon-crest-btn--sm"
+                className="circle-btn circle-btn--sm circle-btn--ghost"
                 aria-label="Deselect Agent"
                 onClick={() => setState((prev) => ({ ...prev, selectedEmployeeId: null }))}
               >
-                <X size={15} strokeWidth={1.8} />
+                <X size={15} strokeWidth={2} />
               </button>
             )}
           </div>
@@ -360,11 +361,12 @@ export function TeamPage() {
               />
               <button
                 type="button"
-                className="guild-btn guild-btn--sm"
+                className="soft-btn soft-btn--sm"
+                style={{ background: selected ? 'var(--sheet)' : undefined }}
                 disabled={!selected}
                 onClick={() => ppInputRef.current?.click()}
               >
-                <Upload size={13} strokeWidth={1.8} />
+                <Upload size={13} strokeWidth={1.9} />
                 <span>Upload PP</span>
               </button>
             </div>
@@ -484,36 +486,36 @@ export function TeamPage() {
           <div className="flex-between" style={{ paddingTop: 4 }}>
             <button
               type="button"
-              className="guild-btn guild-btn--danger guild-btn--sm"
+              className="soft-btn soft-btn--danger soft-btn--sm"
               disabled={!selected}
               onClick={handleDeleteEmployee}
             >
-              <Trash2 size={14} strokeWidth={1.8} />
+              <Trash2 size={14} strokeWidth={1.9} />
               <span>Delete</span>
             </button>
-            <button type="submit" className="guild-btn guild-btn--copper" disabled={!selected}>
-              <Save size={15} strokeWidth={1.9} />
+            <button type="submit" className="soft-btn soft-btn--ink" disabled={!selected}>
+              <Save size={15} strokeWidth={2} />
               <span>Save &amp; Sync SOUL.md</span>
             </button>
           </div>
         </form>
       </section>
 
-      {/* Right Column: Dark Sanctum Skill Archive */}
-      <section className="astrolabe-plate">
-        <div className="astrolabe-head">
-          <h2 className="astrolabe-title">Skill Manager</h2>
+      {/* Right Column: Skill Manager */}
+      <section className="fluid-sheet">
+        <div className="sheet-head">
+          <h2 className="sheet-title">Skill Manager</h2>
           <button
             type="button"
-            className="guild-btn guild-btn--sanctum guild-btn--sm"
+            className="soft-btn soft-btn--sm"
             onClick={() => showToast(`Mengekspor ${state.skills.length} skills ke hermes-skills.zip`)}
           >
-            <Download size={13} strokeWidth={1.8} />
+            <Download size={13} strokeWidth={2} />
             <span>Export All</span>
           </button>
         </div>
 
-        <div className="vellum-body">
+        <div className="sheet-body">
           <div
             className={`dropzone ${dragOver ? 'is-dragover' : ''}`}
             onDragOver={(e) => {
@@ -528,7 +530,7 @@ export function TeamPage() {
               if (file) installSkillFile(file.name);
             }}
           >
-            <FolderUp size={22} strokeWidth={1.75} color="var(--brass-bright)" />
+            <FolderUp size={22} strokeWidth={1.8} color="var(--sky)" />
             <p className="text-sm" style={{ fontWeight: 600 }}>
               Tarik dan lepas <span className="mono">.zip</span> atau{' '}
               <span className="mono">SKILL.md</span>
@@ -545,7 +547,7 @@ export function TeamPage() {
             />
             <button
               type="button"
-              className="guild-btn guild-btn--brass guild-btn--sm"
+              className="soft-btn soft-btn--ink soft-btn--sm"
               onClick={() => skillInputRef.current?.click()}
             >
               Browse File
@@ -553,11 +555,11 @@ export function TeamPage() {
           </div>
 
           <div>
-            <div className="flex-between" style={{ marginBottom: 6 }}>
-              <h3 className="astrolabe-title" style={{ fontSize: '0.9rem' }}>
+            <div className="flex-between" style={{ marginBottom: 8 }}>
+              <h3 className="sheet-title" style={{ fontSize: '0.92rem' }}>
                 Installed Skills
               </h3>
-              <span className="text-xs text-sanctum-muted tabular">
+              <span className="text-xs text-muted tabular">
                 {state.skills.filter((s) => s.enabled).length}/{state.skills.length} aktif
               </span>
             </div>
@@ -567,7 +569,7 @@ export function TeamPage() {
                 <div key={skill.id} className="skill-row">
                   <div className="flex-row">
                     <span
-                      className={`jewel ${skill.enabled ? 'jewel--jade' : 'jewel--crimson'}`}
+                      className={`dot ${skill.enabled ? 'dot--mint' : 'dot--danger'}`}
                       aria-hidden="true"
                     />
                     <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>{skill.name}</span>
@@ -575,11 +577,12 @@ export function TeamPage() {
                   <div className="flex-row">
                     <button
                       type="button"
-                      className="guild-btn guild-btn--sanctum guild-btn--sm"
+                      className="soft-btn soft-btn--sm"
+                      style={{ background: 'var(--sheet)' }}
                       onClick={() => showToast(`Mengekspor ${skill.name}.zip`)}
                       title={`Export ${skill.name}.zip`}
                     >
-                      <Download size={13} strokeWidth={1.8} />
+                      <Download size={13} strokeWidth={1.9} />
                       <span>.zip</span>
                     </button>
                     <Switch

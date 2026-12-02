@@ -45,8 +45,8 @@ export function AgentAvatar({
 }) {
   const sizeClass =
     size === 'sm' ? 'avatar--sm' : size === 'lg' ? 'avatar--lg' : '';
-  const bgColor = employee?.accentColor || accentColor || '#152329';
-  const darkText = ['#d4a253', '#e8bd72', '#c48b31'].includes(bgColor.toLowerCase());
+  const bgColor = employee?.accentColor || accentColor || '#181a1f';
+  const darkText = ['#facc15', '#eab308', '#fde047'].includes(bgColor.toLowerCase());
   const label =
     initials ||
     (employee?.shortName ? employee.shortName.slice(0, 2).toUpperCase() : '--');
@@ -55,8 +55,8 @@ export function AgentAvatar({
     <span
       className={`avatar ${sizeClass}`}
       style={{
-        background: employee?.avatarUrl ? '#fbf8f1' : bgColor,
-        color: darkText ? '#0c181e' : '#fbf8f1',
+        background: employee?.avatarUrl ? '#ffffff' : bgColor,
+        color: darkText ? '#181a1f' : '#ffffff',
       }}
       title={title || employee?.name}
     >
@@ -71,63 +71,19 @@ export function AgentAvatar({
 }
 
 /**
- * Custom Winged Caduceus / Talaria Seal of Hermes
+ * Modern Minimalist Hermes Wing-Spark Badge
  */
-export function HermesWingedSeal() {
+export function HermesLogoMark() {
   return (
-    <span className="hermes-seal" aria-hidden="true">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-        {/* Left & Right Wings */}
+    <span className="brand-badge" aria-hidden="true">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
         <path
-          d="M11 9.5C8.2 6.4 4.2 5.8 2 7.2C4.2 8.4 6.2 9.8 8.5 11.2C6 11.3 4.2 12 3.2 13.2C5.8 13.5 8.6 13.1 11 11.6"
-          stroke="#e8bd72"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+          d="M4 13.5C7.2 7.5 13.2 4.5 20 5C18.5 9.2 15.6 12.2 11.4 13.5H17.5C15.8 17 12.2 19.2 7.2 19.5C8.4 17.1 8.8 15.2 8.4 13.5H4Z"
+          fill="#ffffff"
         />
-        <path
-          d="M13 9.5C15.8 6.4 19.8 5.8 22 7.2C19.8 8.4 17.8 9.8 15.5 11.2C18 11.3 19.8 12 20.8 13.2C18.2 13.5 15.4 13.1 13 11.6"
-          stroke="#e8bd72"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        {/* Staff & Apex Orb */}
-        <line x1="12" y1="4.5" x2="12" y2="20.5" stroke="#e8bd72" strokeWidth="1.6" strokeLinecap="round" />
-        <circle cx="12" cy="3.8" r="1.6" fill="#e8bd72" />
-        <path
-          d="M9.5 15.2C10.8 16.5 13.2 16.5 14.5 15.2M10.2 18.2C11.2 19.1 12.8 19.1 13.8 18.2"
-          stroke="#d4a253"
-          strokeWidth="1.3"
-          strokeLinecap="round"
-        />
+        <circle cx="18.5" cy="17.5" r="2.2" fill="#ff6b4a" />
       </svg>
     </span>
-  );
-}
-
-/**
- * Subtle Celestial Astrolabe Ornament in Sanctum Background
- */
-export function CelestialAstrolabe() {
-  return (
-    <svg
-      className="celestial-watermark"
-      viewBox="0 0 400 400"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      <circle cx="200" cy="200" r="186" stroke="#d4a253" strokeWidth="1.2" />
-      <circle cx="200" cy="200" r="168" stroke="#d4a253" strokeWidth="0.8" strokeDasharray="4 6" />
-      <circle cx="200" cy="200" r="126" stroke="#d4a253" strokeWidth="1" />
-      <circle cx="200" cy="200" r="72" stroke="#d4a253" strokeWidth="0.9" />
-      <ellipse cx="200" cy="200" rx="168" ry="68" transform="rotate(-28 200 200)" stroke="#d4a253" strokeWidth="0.9" />
-      <ellipse cx="200" cy="200" rx="168" ry="68" transform="rotate(32 200 200)" stroke="#d4a253" strokeWidth="0.9" />
-      <line x1="200" y1="4" x2="200" y2="396" stroke="#d4a253" strokeWidth="0.8" />
-      <line x1="4" y1="200" x2="396" y2="200" stroke="#d4a253" strokeWidth="0.8" />
-      <polygon points="200,12 205,28 195,28" fill="#d4a253" />
-    </svg>
   );
 }
 
@@ -167,11 +123,11 @@ export function Modal({
           <h3 className="modal-title">{title}</h3>
           <button
             type="button"
-            className="icon-crest-btn icon-crest-btn--sm icon-crest-btn--flat"
+            className="circle-btn circle-btn--sm circle-btn--ghost"
             onClick={onClose}
             aria-label="Close"
           >
-            <X size={16} strokeWidth={1.8} />
+            <X size={16} strokeWidth={1.9} />
           </button>
         </div>
         <div className="modal-body">{children}</div>

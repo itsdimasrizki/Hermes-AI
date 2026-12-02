@@ -9,10 +9,10 @@ function formatIdr(amount: number) {
   return `Rp${Math.round(amount).toLocaleString('id-ID')}`;
 }
 
-function getGaugeClass(rawClass: string) {
-  if (rawClass.includes('orange')) return 'gauge--copper';
-  if (rawClass.includes('pink')) return 'gauge--jade';
-  return 'gauge--brass';
+function getBarClass(rawClass: string) {
+  if (rawClass.includes('orange')) return 'bar--coral';
+  if (rawClass.includes('pink')) return 'bar--mint';
+  return 'bar--sky';
 }
 
 export function ApiPage() {
@@ -43,51 +43,51 @@ export function ApiPage() {
   return (
     <>
       <div className="grid-2col grid-2col--equal">
-        {/* Left Column: Treasury Balances & Rate Limits */}
-        <section className="vellum-folio">
-          <div className="vellum-head">
-            <h2 className="vellum-title">Credit &amp; Rate Limits</h2>
+        {/* Left Column: Credit & Rate Limits */}
+        <section className="fluid-sheet">
+          <div className="sheet-head">
+            <h2 className="sheet-title">Credit &amp; Rate Limits</h2>
             <button
               type="button"
-              className="guild-btn guild-btn--sm"
+              className="soft-btn soft-btn--sm"
               onClick={() => {
                 addActivityLog('[API] Refreshed balances & rate-limits');
                 showToast('Saldo dan rate-limit diperbarui');
               }}
             >
-              <RefreshCw size={13} strokeWidth={1.8} />
+              <RefreshCw size={13} strokeWidth={2} />
               <span>Refresh All</span>
             </button>
           </div>
 
-          <div className="vellum-body">
+          <div className="sheet-body">
             <div className="balance-grid">
-              <div className="treasury-plaque treasury-plaque--sanctum">
+              <div className="soft-stat-card soft-stat-card--dark">
                 <div className="flex-between">
-                  <span className="text-xs" style={{ fontWeight: 700, color: 'var(--brass-bright)' }}>
+                  <span className="text-xs" style={{ fontWeight: 700, color: 'rgba(255,255,255,0.72)' }}>
                     DeepSeek API
                   </span>
-                  <span className="flex-row text-xs" style={{ color: '#34d399', gap: 5 }}>
-                    <span className="jewel jewel--jade" /> Active
+                  <span className="flex-row text-xs" style={{ color: '#6ee7b7', gap: 5 }}>
+                    <span className="dot dot--mint" /> Active
                   </span>
                 </div>
-                <div className="balance-amount" style={{ color: 'var(--sanctum-ink)' }}>
+                <div className="balance-amount" style={{ color: '#ffffff' }}>
                   ${apiUsage.deepseekBalance.toFixed(2)}{' '}
-                  <span className="text-sm" style={{ fontWeight: 600, color: 'var(--sanctum-muted)' }}>
+                  <span className="text-sm" style={{ fontWeight: 600, color: 'rgba(255,255,255,0.55)' }}>
                     / ${apiUsage.deepseekCap.toFixed(2)}
                   </span>
                 </div>
-                <div className="text-xs tabular" style={{ color: '#c8d6dd' }}>
+                <div className="text-xs tabular" style={{ color: 'rgba(255,255,255,0.72)' }}>
                   {formatIdr(dsIdr)}
                 </div>
               </div>
 
-              <div className="treasury-plaque">
+              <div className="soft-stat-card">
                 <div className="flex-between">
                   <span className="text-xs" style={{ fontWeight: 700, color: 'var(--ink-secondary)' }}>
                     OpenRouter API
                   </span>
-                  <span className="seal-tag seal-tag--jade">Active</span>
+                  <span className="tag tag--mint">Active</span>
                 </div>
                 <div className="balance-amount">${apiUsage.openrouterBalance.toFixed(2)}</div>
                 <div className="text-xs text-secondary tabular">{formatIdr(orIdr)}</div>
@@ -95,8 +95,8 @@ export function ApiPage() {
             </div>
           </div>
 
-          <div className="vellum-section">
-            <h3 className="vellum-title" style={{ fontSize: '0.92rem' }}>
+          <div className="sheet-section">
+            <h3 className="sheet-title" style={{ fontSize: '0.94rem' }}>
               Live Rate-Limits (Remaining)
             </h3>
 
@@ -108,18 +108,18 @@ export function ApiPage() {
                 </div>
                 {rl.noLimit ? (
                   <div className="flex-between text-xs" style={{ paddingTop: 2 }}>
-                    <div className="brass-gauge">
-                      <div className="brass-gauge-fill gauge--jade" style={{ width: '100%', opacity: 0.35 }} />
+                    <div className="bar-track">
+                      <div className="bar-fill bar--mint" style={{ width: '100%', opacity: 0.35 }} />
                     </div>
-                    <span className="seal-tag seal-tag--jade" style={{ marginLeft: 8 }}>
+                    <span className="tag tag--mint" style={{ marginLeft: 8 }}>
                       No active limit
                     </span>
                   </div>
                 ) : (
                   <div className="flex-row">
-                    <div className="brass-gauge">
+                    <div className="bar-track">
                       <div
-                        className={`brass-gauge-fill ${getGaugeClass(rl.colorClass)}`}
+                        className={`bar-fill ${getBarClass(rl.colorClass)}`}
                         style={{ width: `${rl.percent}%` }}
                       />
                     </div>
@@ -133,22 +133,26 @@ export function ApiPage() {
           </div>
 
           <div
-            className="vellum-section"
-            style={{ background: 'var(--amber-tint)', marginTop: 'auto' }}
+            className="sheet-section"
+            style={{
+              background: 'var(--sun-tint)',
+              marginTop: 'auto',
+              borderTop: 'none',
+            }}
           >
             <div className="flex-between">
               <div>
-                <div className="text-xs" style={{ fontWeight: 700, color: 'var(--amber-ink)' }}>
+                <div className="text-xs" style={{ fontWeight: 700, color: 'var(--sun-ink)' }}>
                   Kredit Tambahan / Token
                 </div>
                 <div className="text-sm tabular" style={{ marginTop: 2, color: 'var(--ink)' }}>
                   Sisa Saldo: <strong>{formatIdr(apiUsage.extraCreditIdr)}</strong>{' '}
-                  <span style={{ color: 'var(--amber-ink)' }}>(~${extraUsd})</span>
+                  <span style={{ color: 'var(--sun-ink)' }}>(~${extraUsd})</span>
                 </div>
               </div>
               <button
                 type="button"
-                className="guild-btn guild-btn--copper guild-btn--sm"
+                className="soft-btn soft-btn--coral soft-btn--sm"
                 onClick={() => setTopUpOpen(true)}
               >
                 <Plus size={14} strokeWidth={2.2} />
@@ -158,26 +162,26 @@ export function ApiPage() {
           </div>
         </section>
 
-        {/* Right Column: Token Burn & Sealed Cipher Vault */}
-        <section className="vellum-folio">
-          <div className="vellum-head">
-            <h2 className="vellum-title">Token Analytics &amp; Key Vault</h2>
-            <span className="seal-tag seal-tag--vellum tabular">
+        {/* Right Column: Token Analytics & API Key Vault */}
+        <section className="fluid-sheet">
+          <div className="sheet-head">
+            <h2 className="sheet-title">Token Analytics &amp; Key Vault</h2>
+            <span className="tag tag--soft tabular">
               Today ${apiUsage.estimatedCostUsd.toFixed(2)} (~{formatIdr(costIdr)})
             </span>
           </div>
 
-          <div className="vellum-body">
-            <h3 className="vellum-title" style={{ fontSize: '0.92rem' }}>
+          <div className="sheet-body">
+            <h3 className="sheet-title" style={{ fontSize: '0.94rem' }}>
               Token Burn by Employee
             </h3>
 
             {apiUsage.tokenBurn.map((row) => (
               <div key={row.handle} className="burn-row">
                 <strong className="mono">{row.handle}</strong>
-                <div className="brass-gauge">
+                <div className="bar-track">
                   <div
-                    className={`brass-gauge-fill ${getGaugeClass(row.colorClass)}`}
+                    className={`bar-fill ${getBarClass(row.colorClass)}`}
                     style={{ width: `${row.percent}%` }}
                   />
                 </div>
@@ -189,10 +193,10 @@ export function ApiPage() {
             ))}
           </div>
 
-          <form className="vellum-section" onSubmit={handleSaveEnv} style={{ flex: 1 }}>
+          <form className="sheet-section" onSubmit={handleSaveEnv} style={{ flex: 1 }}>
             <div className="flex-between">
-              <h3 className="vellum-title" style={{ fontSize: '0.92rem' }}>
-                <Lock size={14} strokeWidth={1.8} color="var(--copper)" />
+              <h3 className="sheet-title" style={{ fontSize: '0.94rem' }}>
+                <Lock size={14} strokeWidth={2} color="var(--coral)" />
                 <span>API Key Vault (~/.env)</span>
               </h3>
               <span className="text-xs text-muted">Write-protected (auto-release lock)</span>
@@ -224,7 +228,8 @@ export function ApiPage() {
                   </div>
                   <button
                     type="button"
-                    className="guild-btn guild-btn--sm guild-btn--ghost"
+                    className="soft-btn soft-btn--sm"
+                    style={{ background: 'var(--sheet)' }}
                     onClick={() =>
                       setState((prev) => ({
                         ...prev,
@@ -239,12 +244,12 @@ export function ApiPage() {
                   >
                     {item.visible ? (
                       <>
-                        <EyeOff size={13} strokeWidth={1.8} />
+                        <EyeOff size={13} strokeWidth={1.9} />
                         <span>Hide</span>
                       </>
                     ) : (
                       <>
-                        <Eye size={13} strokeWidth={1.8} />
+                        <Eye size={13} strokeWidth={1.9} />
                         <span>Show</span>
                       </>
                     )}
@@ -256,7 +261,7 @@ export function ApiPage() {
             <div className="flex-between" style={{ marginTop: 'auto', paddingTop: 10 }}>
               <button
                 type="button"
-                className="guild-btn guild-btn--sm guild-btn--ghost"
+                className="soft-btn soft-btn--sm soft-btn--ghost"
                 onClick={() => {
                   setState((prev) => ({
                     ...prev,
@@ -270,8 +275,8 @@ export function ApiPage() {
               >
                 Cancel
               </button>
-              <button type="submit" className="guild-btn guild-btn--copper">
-                <Save size={14} strokeWidth={1.9} />
+              <button type="submit" className="soft-btn soft-btn--ink">
+                <Save size={14} strokeWidth={2} />
                 <span>Save &amp; Sync .env</span>
               </button>
             </div>
@@ -285,12 +290,12 @@ export function ApiPage() {
         onClose={() => setTopUpOpen(false)}
         footer={
           <>
-            <button type="button" className="guild-btn" onClick={() => setTopUpOpen(false)}>
+            <button type="button" className="soft-btn" onClick={() => setTopUpOpen(false)}>
               Cancel
             </button>
             <button
               type="button"
-              className="guild-btn guild-btn--copper"
+              className="soft-btn soft-btn--coral"
               onClick={() => {
                 if (topUpAmount > 0) {
                   setState((prev) => ({

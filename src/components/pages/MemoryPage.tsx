@@ -23,7 +23,7 @@ const FOLDERS = [
   { key: '03-Knowledge', label: '03-Knowledge' },
 ];
 
-const GRAPH_NODE_COLORS = ['#e8bd72', '#c85332', '#34d399', '#818cf8', '#38bdf8', '#f59e0b'];
+const GRAPH_NODE_COLORS = ['#0ea5e9', '#ff6b4a', '#12b886', '#eab308', '#8b5cf6', '#ec4899'];
 
 function renderInlineFormatted(text: string): React.ReactNode[] {
   const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
@@ -34,10 +34,10 @@ function renderInlineFormatted(text: string): React.ReactNode[] {
           key={idx}
           className="mono"
           style={{
-            background: 'var(--amber-tint)',
-            color: 'var(--amber-ink)',
-            padding: '1px 6px',
-            borderRadius: 3,
+            background: 'var(--sky-tint)',
+            color: 'var(--sky-ink)',
+            padding: '2px 7px',
+            borderRadius: 6,
             fontSize: '0.84em',
           }}
         >
@@ -171,15 +171,15 @@ export function MemoryPage() {
 
   return (
     <div className="grid-2col grid-2col--memory">
-      {/* Left Column: Dark Sanctum Astrolabe Explorer & Constellation Graph */}
-      <section className="astrolabe-plate">
-        <div className="astrolabe-head">
-          <h2 className="astrolabe-title">Memory Explorer</h2>
-          <span className="seal-tag seal-tag--sanctum">Obsidian</span>
+      {/* Left Column: Explorer + Calendar */}
+      <section className="fluid-sheet">
+        <div className="sheet-head">
+          <h2 className="sheet-title">Memory Explorer</h2>
+          <span className="tag tag--mint">Obsidian</span>
         </div>
 
-        <div className="vellum-body" style={{ flex: 1 }}>
-          <div className="segmented segmented--sanctum segmented--full" role="tablist">
+        <div className="sheet-body" style={{ flex: 1 }}>
+          <div className="segmented segmented--full" role="tablist">
             <button
               type="button"
               role="tab"
@@ -187,7 +187,7 @@ export function MemoryPage() {
               className={`segmented-item ${state.memoryTab === 'calendar' ? 'is-active' : ''}`}
               onClick={() => setState((prev) => ({ ...prev, memoryTab: 'calendar' }))}
             >
-              <Calendar size={14} strokeWidth={1.8} />
+              <Calendar size={14} strokeWidth={1.9} />
               <span>Calendar</span>
             </button>
             <button
@@ -197,7 +197,7 @@ export function MemoryPage() {
               className={`segmented-item ${state.memoryTab === 'tree' ? 'is-active' : ''}`}
               onClick={() => setState((prev) => ({ ...prev, memoryTab: 'tree' }))}
             >
-              <FolderTree size={14} strokeWidth={1.8} />
+              <FolderTree size={14} strokeWidth={1.9} />
               <span>Tree</span>
             </button>
             <button
@@ -207,16 +207,16 @@ export function MemoryPage() {
               className={`segmented-item ${state.memoryTab === 'graph' ? 'is-active' : ''}`}
               onClick={() => setState((prev) => ({ ...prev, memoryTab: 'graph' }))}
             >
-              <Network size={14} strokeWidth={1.8} />
+              <Network size={14} strokeWidth={1.9} />
               <span>Graph</span>
             </button>
           </div>
 
           <div className="input-with-icon">
-            <Search size={15} strokeWidth={1.8} />
+            <Search size={15} strokeWidth={1.9} />
             <input
               type="search"
-              className="input input--sanctum"
+              className="input"
               placeholder="Search memory..."
               value={state.memorySearch}
               onChange={(e) => setState((prev) => ({ ...prev, memorySearch: e.target.value }))}
@@ -245,8 +245,8 @@ export function MemoryPage() {
                     ) : (
                       <ChevronRight size={14} strokeWidth={2} />
                     )}
-                    <Folder size={15} strokeWidth={1.8} color="var(--brass-bright)" />
-                    <strong style={{ color: 'var(--sanctum-ink)' }}>obsidian-vault</strong>
+                    <Folder size={15} strokeWidth={1.9} color="var(--sky)" />
+                    <strong style={{ color: 'var(--ink)' }}>obsidian-vault</strong>
                   </span>
                 </button>
 
@@ -289,14 +289,14 @@ export function MemoryPage() {
                               <Folder size={14} strokeWidth={1.8} />
                               <span>{folder.label}</span>
                             </span>
-                            <span className="text-xs text-sanctum-muted tabular">{notes.length}</span>
+                            <span className="text-xs text-muted tabular">{notes.length}</span>
                           </button>
 
                           {isOpen && (
                             <div className="tree-children">
                               {notes.length === 0 ? (
                                 <span
-                                  className="text-xs text-sanctum-muted"
+                                  className="text-xs text-muted"
                                   style={{ padding: '4px 8px' }}
                                 >
                                   Kosong
@@ -316,7 +316,7 @@ export function MemoryPage() {
                                       <span>{note.name}</span>
                                     </span>
                                     {path === state.activeNotePath && (
-                                      <span className="jewel jewel--brass" />
+                                      <span className="dot dot--coral" />
                                     )}
                                   </button>
                                 ))
@@ -336,7 +336,7 @@ export function MemoryPage() {
                 className="graph-svg"
                 viewBox="0 0 280 220"
                 xmlns="http://www.w3.org/2000/svg"
-                aria-label="Constellation Note Graph"
+                aria-label="Note Relationship Graph"
               >
                 {graphEdges
                   .filter(([a, b]) => noteEntries[a] && noteEntries[b])
@@ -347,9 +347,9 @@ export function MemoryPage() {
                       y1={graphPositions[a].y}
                       x2={graphPositions[b].x}
                       y2={graphPositions[b].y}
-                      stroke="rgba(212, 162, 83, 0.45)"
-                      strokeWidth="1.2"
-                      strokeDasharray="3 3"
+                      stroke="rgba(24, 26, 31, 0.16)"
+                      strokeWidth="1.5"
+                      strokeDasharray="4 3"
                     />
                   ))}
                 {noteEntries.slice(0, graphPositions.length).map((path, i) => {
@@ -366,18 +366,18 @@ export function MemoryPage() {
                       <circle
                         cx={p.x}
                         cy={p.y}
-                        r={active ? 11 : 7.5}
+                        r={active ? 11 : 8}
                         fill={fill}
-                        stroke={active ? '#ffffff' : '#091318'}
-                        strokeWidth={active ? 2.2 : 1.5}
+                        stroke={active ? '#181a1f' : '#ffffff'}
+                        strokeWidth={active ? 2.5 : 2}
                       />
                       <text
                         x={p.x}
                         y={p.y + 22}
                         textAnchor="middle"
                         fontSize="9"
-                        fontWeight={active ? 700 : 500}
-                        fill="#f3ede0"
+                        fontWeight={active ? 700 : 600}
+                        fill="#4b5262"
                       >
                         {label}
                       </text>
@@ -388,7 +388,7 @@ export function MemoryPage() {
             )}
 
             {state.memoryTab === 'calendar' && (
-              <p className="text-xs text-sanctum-muted">
+              <p className="text-xs text-muted">
                 Klik tanggal pada kalender di bawah untuk membuka atau membuat Daily Note baru.
               </p>
             )}
@@ -396,17 +396,12 @@ export function MemoryPage() {
         </div>
 
         {/* Calendar Section */}
-        <div
-          style={{
-            padding: '14px 18px',
-            borderTop: '1px solid var(--brass-line)',
-          }}
-        >
+        <div className="sheet-section">
           <div className="flex-between">
-            <strong className="text-sm" style={{ fontFamily: 'var(--font-crest)', color: 'var(--brass-bright)' }}>
+            <strong className="text-sm" style={{ fontFamily: 'var(--font-head)' }}>
               December 2026
             </strong>
-            <span className="text-xs text-sanctum-muted">Pilih tanggal</span>
+            <span className="text-xs text-muted">Pilih tanggal</span>
           </div>
           <div className="calendar-grid">
             <span className="calendar-day calendar-day--empty" />
@@ -432,11 +427,11 @@ export function MemoryPage() {
         </div>
       </section>
 
-      {/* Right Column: Warm Vellum Manuscript Folio */}
-      <section className="vellum-folio">
-        <div className="vellum-head">
+      {/* Right Column: Markdown Viewer & Editor */}
+      <section className="fluid-sheet">
+        <div className="sheet-head">
           <div className="flex-row">
-            <FileText size={16} strokeWidth={1.8} color="var(--copper)" />
+            <FileText size={16} strokeWidth={1.9} color="var(--coral)" />
             <span className="mono text-sm" style={{ fontWeight: 700 }}>
               {state.activeNotePath}
             </span>
@@ -449,7 +444,7 @@ export function MemoryPage() {
                 className={`segmented-item ${state.memoryViewMode === 'edit' ? 'is-active' : ''}`}
                 onClick={() => setState((prev) => ({ ...prev, memoryViewMode: 'edit' }))}
               >
-                <Pencil size={13} strokeWidth={1.8} />
+                <Pencil size={13} strokeWidth={1.9} />
                 <span>Edit</span>
               </button>
               <button
@@ -469,17 +464,17 @@ export function MemoryPage() {
                   }));
                 }}
               >
-                <Eye size={13} strokeWidth={1.8} />
+                <Eye size={13} strokeWidth={1.9} />
                 <span>Preview</span>
               </button>
             </div>
 
             <button
               type="button"
-              className="guild-btn guild-btn--copper guild-btn--sm"
+              className="soft-btn soft-btn--ink soft-btn--sm"
               onClick={handleSaveNote}
             >
-              <Save size={13} strokeWidth={1.9} />
+              <Save size={13} strokeWidth={2} />
               <span>Save &amp; Sync</span>
             </button>
           </div>
@@ -498,9 +493,8 @@ export function MemoryPage() {
         <div
           className="flex-between text-xs text-muted"
           style={{
-            padding: '10px 18px',
-            borderTop: '1px solid var(--vellum-line)',
-            background: 'var(--vellum-well)',
+            padding: '12px 20px',
+            borderTop: '1px solid var(--hairline)',
           }}
         >
           <span className="tabular">
