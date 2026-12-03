@@ -218,7 +218,7 @@ export function MemoryPage() {
         {
           method: 'PUT',
           headers,
-          body: JSON.stringify({ content: draftContent }),
+          body: { content: draftContent },
         }
       );
 

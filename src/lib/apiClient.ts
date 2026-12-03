@@ -49,7 +49,7 @@ export async function apiRequest<T = unknown>(
       body = options.body;
     } else {
       headers["Content-Type"] = headers["Content-Type"] || "application/json";
-      body = JSON.stringify(options.body);
+      body = typeof options.body === 'string' ? options.body : JSON.stringify(options.body);
     }
   }
 

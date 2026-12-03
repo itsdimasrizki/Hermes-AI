@@ -192,7 +192,7 @@ export function TeamPage() {
       };
       const res = await apiRequest<{ id: string; handle: string }>('/api/agents', {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: payload,
       });
       await Promise.all([refreshAgents(), refreshConfigFiles()]);
       setState((prev) => ({ ...prev, selectedEmployeeId: res.data.id }));
@@ -254,7 +254,7 @@ export function TeamPage() {
       await apiRequest(`/api/agents/${encodeURIComponent(selected.id)}`, {
         method: 'PUT',
         headers,
-        body: JSON.stringify(payload),
+        body: payload,
       });
 
       // Preserve characterAsset preference in client state
@@ -384,7 +384,7 @@ export function TeamPage() {
     try {
       await apiRequest(`/api/skills/${encodeURIComponent(slug)}/toggle`, {
         method: 'POST',
-        body: JSON.stringify({ enabled: next }),
+        body: { enabled: next },
       });
       await refreshSkills();
       addActivityLog(`[Skills] ${slug} -> ${next ? 'ON' : 'OFF'}`);
