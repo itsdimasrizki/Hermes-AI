@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Calendar,
   FolderTree,
@@ -17,6 +17,8 @@ import {
   Trash2,
   Plus,
   RefreshCw,
+  Upload,
+  Download,
 } from 'lucide-react';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { apiRequest, ETagConflictError } from '@/lib/apiClient';
@@ -136,6 +138,8 @@ export function MemoryPage() {
   const [loadingNote, setLoadingNote] = useState(false);
   const [newNotePath, setNewNotePath] = useState('');
   const [showNewInput, setShowNewInput] = useState(false);
+  const [uploadingVault, setUploadingVault] = useState(false);
+  const uploadInputRef = useRef<HTMLInputElement | null>(null);
 
   const now = useMemo(() => new Date(), []);
   const [calYear, setCalYear] = useState(now.getFullYear());
@@ -297,6 +301,43 @@ export function MemoryPage() {
     }
   };
 
+  const handleUploadVaultFile = async (files: FileList | File[]) => {
+    if (vaultReadOnly || uploadingVault) return;
+    const list = Array.from(files);
+    if (list.length === 0) return;
+    setUploadingVault(true);
+    try {
+      let lastPath = '';
+      for (const file of list) {
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('folder', '00-Inbox');
+        const res = await fetch('/api/memory/upload', { method: 'POST', body: fd });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(body?.error?.message || `Gagal mengunggah ${file.name}`);
+        }
+        lastPath = body.path;
+      }
+      await refreshMemory();
+      if (lastPath) {
+        setState((prev) => ({
+          ...prev,
+          activeNotePath: lastPath,
+          expandedFolders: { ...prev.expandedFolders, 'obsidian-vault': true, '00-Inbox': true },
+        }));
+        await openVaultFile(lastPath);
+      }
+      addActivityLog(`[Memory] Uploaded ${list.length} file ke 00-Inbox`);
+      showToast(`${list.length} dokumen/gambar diunggah ke 00-Inbox`);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Gagal mengunggah dokumen');
+    } finally {
+      setUploadingVault(false);
+      if (uploadInputRef.current) uploadInputRef.current.value = '';
+    }
+  };
+
   const handleCreateNewNote = async (e: React.FormEvent) => {
     e.preventDefault();
     if (vaultReadOnly) return;
@@ -446,6 +487,27 @@ export function MemoryPage() {
             >
               <Plus size={13} strokeWidth={2.2} />
               <span>Baru</span>
+            </button>
+            <input
+              ref={uploadInputRef}
+              type="file"
+              multiple
+              hidden
+              accept="image/*,.pdf,.txt,.md,.csv,.json,.yaml,.yml,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
+              disabled={vaultReadOnly || uploadingVault}
+              onChange={(e) => {
+                if (e.target.files) handleUploadVaultFile(e.target.files);
+              }}
+            />
+            <button
+              type="button"
+              className="soft-btn soft-btn--sm soft-btn--ink"
+              disabled={vaultReadOnly || uploadingVault}
+              onClick={() => uploadInputRef.current?.click()}
+              title="Upload dokumen atau gambar ke 00-Inbox"
+            >
+              <Upload size={13} strokeWidth={2} />
+              <span>{uploadingVault ? 'Uploading...' : 'Upload'}</span>
             </button>
             <span className="tag tag--mint">Obsidian</span>
           </div>
@@ -845,6 +907,48 @@ export function MemoryPage() {
         ) : loadingNote ? (
           <div className="sheet-body" style={{ flex: 1 }}>
             <p className="text-sm text-muted">Memuat isi catatan dari vault...</p>
+          </div>
+        ) : activeNote.isImage || /\.(png|jpe?g|webp|gif)$/i.test(activePath) ? (
+          <div className="sheet-body" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 }}>
+            <img
+              src={`/api/memory/raw?path=${encodeURIComponent(activePath)}`}
+              alt={activeNote.name}
+              style={{ maxWidth: '100%', maxHeight: 440, borderRadius: 12, objectFit: 'contain', boxShadow: 'var(--shadow-sheet)' }}
+            />
+            <a
+              href={`/api/memory/raw?path=${encodeURIComponent(activePath)}`}
+              download={activeNote.name}
+              className="soft-btn soft-btn--sm soft-btn--ink"
+              style={{ textDecoration: 'none' }}
+            >
+              <Download size={13} />
+              <span>Download {activeNote.name}</span>
+            </a>
+          </div>
+        ) : activeNote.isBinary || /\.(pdf|docx?|xlsx?|pptx?)$/i.test(activePath) ? (
+          <div className="sheet-body" style={{ flex: 1, gap: 12 }}>
+            {activePath.toLowerCase().endsWith('.pdf') ? (
+              <iframe
+                src={`/api/memory/raw?path=${encodeURIComponent(activePath)}`}
+                title={activeNote.name}
+                style={{ width: '100%', height: 420, border: '1px solid var(--hairline)', borderRadius: 10 }}
+              />
+            ) : (
+              <p className="text-sm text-muted">
+                File dokumen biner (<span className="mono">{activeNote.name}</span>). Klik tombol di bawah untuk mengunduh.
+              </p>
+            )}
+            <div>
+              <a
+                href={`/api/memory/raw?path=${encodeURIComponent(activePath)}`}
+                download={activeNote.name}
+                className="soft-btn soft-btn--sm soft-btn--ink"
+                style={{ textDecoration: 'none' }}
+              >
+                <Download size={13} />
+                <span>Download {activeNote.name}</span>
+              </a>
+            </div>
           </div>
         ) : state.memoryViewMode === 'edit' && !vaultReadOnly ? (
           <textarea

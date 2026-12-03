@@ -19,6 +19,16 @@ export interface InlinePendingAction {
   resolved?: 'approved' | 'rejected';
 }
 
+export interface ChatAttachment {
+  filename: string;
+  mimeType: string;
+  size: number;
+  isImage: boolean;
+  url: string;
+  path: string;
+  textExcerpt?: string;
+}
+
 export interface ChatMessage {
   id?: string;
   sender: string;
@@ -26,6 +36,7 @@ export interface ChatMessage {
   text: string;
   kind?: 'text' | 'delegation' | 'pending_action' | 'error';
   pendingAction?: InlinePendingAction;
+  attachments?: ChatAttachment[];
 }
 
 export interface ActivityLogEntry {
@@ -83,6 +94,9 @@ export interface VaultNote {
   loaded?: boolean;
   etag?: string | null;
   isSyncConflict?: boolean;
+  isBinary?: boolean;
+  isImage?: boolean;
+  size?: number;
 }
 
 export interface VaultGraphData {

@@ -427,7 +427,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const openVaultFile = useCallback(async (relPath: string): Promise<VaultNote | null> => {
     if (!relPath) return null;
     try {
-      const res = await apiRequest<{ path: string; content: string }>(
+      const res = await apiRequest<{ path: string; content: string; is_binary?: boolean; is_image?: boolean; size?: number }>(
         `/api/memory/file?path=${encodeURIComponent(relPath)}`
       );
       const parts = res.data.path.split('/');
@@ -441,6 +441,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         loaded: true,
         etag: res.etag,
         isSyncConflict: name.includes('.sync-conflict-'),
+        isBinary: Boolean(res.data.is_binary),
+        isImage: Boolean(res.data.is_image),
+        size: res.data.size,
       };
       setState((prev) => ({
         ...prev,

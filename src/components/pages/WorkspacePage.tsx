@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { PanelLeft, Send, X, MessageSquare, Trash2 } from 'lucide-react';
+import { PanelLeft, Send, X, MessageSquare, Trash2, Paperclip, FileText } from 'lucide-react';
 import { useWorkspace } from '@/context/WorkspaceContext';
-import type { Employee, ChatMessage } from '@/types/hermes';
+import type { Employee, ChatMessage, ChatAttachment } from '@/types/hermes';
 import { AgentAvatar } from '@/components/ui/Primitives';
 import { confirmAction, rejectAction } from '@/lib/apiClient';
 
@@ -93,6 +93,9 @@ export function WorkspacePage() {
   const { state, setState, addActivityLog, showToast, motionMapRef, readOnly, createNewSession } = useWorkspace();
   const [streaming, setStreaming] = useState(false);
   const [chatInput, setChatInput] = useState('');
+  const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
+  const [uploadingFile, setUploadingFile] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const chatMessagesRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -317,10 +320,48 @@ export function WorkspacePage() {
     }
   };
 
+  const handleAttachFiles = async (files: FileList | File[]) => {
+    if (readOnly || uploadingFile) return;
+    const list = Array.from(files);
+    if (list.length === 0) return;
+    setUploadingFile(true);
+    try {
+      const sid = state.activeSessionId || 'shared';
+      const uploaded: ChatAttachment[] = [];
+      for (const file of list) {
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('session_id', sid);
+        const res = await fetch('/api/chat/attachments', { method: 'POST', body: fd });
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(body?.error?.message || `Gagal mengunggah ${file.name}`);
+        }
+        uploaded.push({
+          filename: body.filename,
+          mimeType: body.mime_type,
+          size: body.size,
+          isImage: Boolean(body.is_image),
+          url: body.url,
+          path: body.path,
+          textExcerpt: body.text_excerpt || undefined,
+        });
+      }
+      setAttachments((prev) => [...prev, ...uploaded]);
+      showToast(`${uploaded.length} file dilampirkan`);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Gagal mengunggah lampiran');
+    } finally {
+      setUploadingFile(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
   const handleChatSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = chatInput.trim();
-    if (!text || streaming || readOnly) return;
+    if ((!text && attachments.length === 0) || streaming || readOnly) return;
+    const currentAttachments = [...attachments];
 
     const chan = state.activeChannel;
     if (chan !== 'group') {
@@ -341,6 +382,7 @@ export function WorkspacePage() {
     }
 
     setChatInput('');
+    setAttachments([]);
     setStreaming(true);
 
     const userMsgId = `u-${Date.now()}`;
@@ -360,7 +402,7 @@ export function WorkspacePage() {
       });
     };
 
-    appendMsg({ id: userMsgId, sender: 'You', role: 'user', text });
+    appendMsg({ id: userMsgId, sender: 'You', role: 'user', text: text || (currentAttachments.length ? `[${currentAttachments.length} lampiran]` : ''), attachments: currentAttachments });
 
     const endpoint =
       chan === 'group' ? '/api/chat/group' : `/api/chat/dm/${encodeURIComponent(chan)}`;
@@ -373,6 +415,15 @@ export function WorkspacePage() {
           session_id: sid,
           message: text,
           mode: state.mode.toLowerCase(),
+          attachments: currentAttachments.map((a) => ({
+            filename: a.filename,
+            mime_type: a.mimeType,
+            size: a.size,
+            is_image: a.isImage,
+            url: a.url,
+            path: a.path,
+            text_excerpt: a.textExcerpt || '',
+          })),
         }),
       });
 
@@ -949,6 +1000,33 @@ export function WorkspacePage() {
                         style={m.kind === 'error' ? { borderColor: 'var(--coral)', color: 'var(--coral)' } : undefined}
                       >
                         <div className="chat-sender">{m.sender}</div>
+                        {m.attachments && m.attachments.length > 0 && (
+                          <div className="flex-row" style={{ flexWrap: 'wrap', gap: 6, marginBottom: m.text ? 6 : 0 }}>
+                            {m.attachments.map((att, aIdx) =>
+                              att.isImage ? (
+                                <a key={aIdx} href={att.url} target="_blank" rel="noopener noreferrer" title={att.filename}>
+                                  <img
+                                    src={att.url}
+                                    alt={att.filename}
+                                    style={{ maxWidth: 160, maxHeight: 120, borderRadius: 8, objectFit: 'cover', border: '1px solid rgba(255,255,255,0.2)' }}
+                                  />
+                                </a>
+                              ) : (
+                                <a
+                                  key={aIdx}
+                                  href={att.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="tag tag--soft"
+                                  style={{ textDecoration: 'none', gap: 4 }}
+                                >
+                                  <FileText size={12} />
+                                  <span>{att.filename}</span>
+                                </a>
+                              )
+                            )}
+                          </div>
+                        )}
                         <div style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
                       </div>
                     </div>
@@ -958,17 +1036,78 @@ export function WorkspacePage() {
             </div>
 
             <form className="chat-composer-wrap" onSubmit={handleChatSubmit}>
+              {attachments.length > 0 && (
+                <div className="flex-row" style={{ flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+                  {attachments.map((att, idx) => (
+                    <div
+                      key={`${att.url}-${idx}`}
+                      className="tag tag--soft"
+                      style={{ gap: 6, padding: '4px 8px', alignItems: 'center' }}
+                    >
+                      {att.isImage ? (
+                        <img
+                          src={att.url}
+                          alt={att.filename}
+                          style={{ width: 22, height: 22, borderRadius: 4, objectFit: 'cover' }}
+                        />
+                      ) : (
+                        <FileText size={13} />
+                      )}
+                      <span className="text-xs" style={{ maxWidth: 140, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {att.filename}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Hapus ${att.filename}`}
+                        onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', color: 'inherit' }}
+                      >
+                        <X size={12} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
               <div className="chat-capsule">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  hidden
+                  accept="image/*,.pdf,.txt,.md,.csv,.json,.yaml,.yml,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
+                  disabled={readOnly || streaming || uploadingFile}
+                  onChange={(e) => {
+                    if (e.target.files) handleAttachFiles(e.target.files);
+                  }}
+                />
+                <button
+                  type="button"
+                  className="soft-btn soft-btn--sm soft-btn--ghost"
+                  style={{ padding: '6px 8px', borderRadius: 999 }}
+                  disabled={readOnly || streaming || uploadingFile}
+                  title="Tambah dokumen atau gambar"
+                  aria-label="Tambah dokumen atau gambar"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Paperclip size={15} strokeWidth={2} />
+                </button>
                 <input
                   type="text"
                   className="chat-capsule-input"
                   disabled={readOnly || streaming}
-                  placeholder={readOnly ? 'Mode read-only (gateway/bridge down)' : `Kirim pesan ke ${channelTitle}...`}
+                  placeholder={uploadingFile ? 'Mengunggah lampiran...' : readOnly ? 'Mode read-only (gateway/bridge down)' : `Kirim pesan ke ${channelTitle}...`}
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
+                  onPaste={(e) => {
+                    const files = e.clipboardData?.files;
+                    if (files && files.length > 0) {
+                      e.preventDefault();
+                      handleAttachFiles(files);
+                    }
+                  }}
                   autoComplete="off"
                 />
-                <button type="submit" className="chat-capsule-send" disabled={readOnly || streaming}>
+                <button type="submit" className="chat-capsule-send" disabled={readOnly || streaming || uploadingFile}>
                   <span>Kirim</span>
                   <Send size={14} strokeWidth={2.2} />
                 </button>
