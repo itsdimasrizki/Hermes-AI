@@ -164,6 +164,23 @@ export function SystemPage() {
     }
   };
 
+  const handleDeleteMcp = async (mcpName: string) => {
+    try {
+      const res = await apiRequest(`/api/mcp/${encodeURIComponent(mcpName)}`, {
+        method: 'DELETE',
+        ifMatch: etags.mcp || etags.config || '*',
+      });
+      setAddMcpOpen(false);
+      if (res.pendingAction) {
+        openConfirmModal(res.pendingAction, async () => {
+          await Promise.all([refreshMcp(), refreshConfigFiles()]);
+        });
+      }
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Gagal menghapus MCP');
+    }
+  };
+
   const handleSaveSoul = async (overrideEtag?: string | null) => {
     try {
       await apiRequest('/api/files/soul', {
@@ -348,6 +365,16 @@ export function SystemPage() {
                           }
                         }}
                       />
+                      <button
+                        type="button"
+                        className="soft-btn soft-btn--danger soft-btn--sm"
+                        disabled={readOnly}
+                        title={`Hapus MCP ${mcp.name}`}
+                        aria-label={`Hapus MCP ${mcp.name}`}
+                        onClick={() => handleDeleteMcp(mcp.name)}
+                      >
+                        <Trash2 size={13} strokeWidth={1.9} />
+                      </button>
                     </div>
                   </div>
                 ))
@@ -595,6 +622,17 @@ export function SystemPage() {
         onClose={() => setAddMcpOpen(false)}
         footer={
           <>
+            {editingMcpName && (
+              <button
+                type="button"
+                className="soft-btn soft-btn--danger"
+                disabled={readOnly}
+                onClick={() => handleDeleteMcp(editingMcpName)}
+              >
+                <Trash2 size={14} strokeWidth={1.9} />
+                <span>Delete ⚠</span>
+              </button>
+            )}
             <button type="button" className="soft-btn" onClick={() => setAddMcpOpen(false)}>Cancel</button>
             {newMcpType === 'oauth' ? (
               <>

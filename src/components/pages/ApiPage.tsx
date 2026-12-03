@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { RefreshCw, Lock, Save, KeyRound } from 'lucide-react';
+import { RefreshCw, Lock, Save, KeyRound, Cpu } from 'lucide-react';
 import { useWorkspace, maskSecret } from '@/context/WorkspaceContext';
 import { ConflictDialog } from '@/components/ConflictDialog';
 import { apiRequest, ETagConflictError } from '@/lib/apiClient';
@@ -30,6 +30,11 @@ export function ApiPage() {
   const [selectedKey, setSelectedKey] = useState('');
   const [newVal, setNewVal] = useState('');
   const [conflictOpen, setConflictOpen] = useState(false);
+
+  const [llmProvider, setLlmProvider] = useState('');
+  const [modelDefault, setModelDefault] = useState('');
+  const [modelEscalation, setModelEscalation] = useState('');
+  const [openaiBaseUrl, setOpenaiBaseUrl] = useState('');
 
   const costIdr = apiUsage.estimatedCostUsd * 16000;
   const totalTokensToday = apiUsage.tokenBurn.reduce((sum, r) => sum + r.tokens, 0);
@@ -66,6 +71,43 @@ export function ApiPage() {
     e.preventDefault();
     await submitKeyChange();
   };
+
+  const handleSaveModels = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const payload: Record<string, string> = {};
+    if (llmProvider.trim()) payload.HERMES_LLM_PROVIDER = llmProvider.trim();
+    if (modelDefault.trim()) payload.HERMES_MODEL_DEFAULT = modelDefault.trim();
+    if (modelEscalation.trim()) payload.HERMES_MODEL_ESCALATION = modelEscalation.trim();
+    if (openaiBaseUrl.trim()) payload.OPENAI_BASE_URL = openaiBaseUrl.trim();
+    if (Object.keys(payload).length === 0) {
+      showToast('Isi minimal satu field model/provider sebelum menyimpan');
+      return;
+    }
+    try {
+      const res = await apiRequest('/api/usage/env', {
+        method: 'PUT',
+        ifMatch: etags.env,
+        body: payload,
+      });
+      if (res.pendingAction) {
+        openConfirmModal(res.pendingAction, () => {
+          setLlmProvider('');
+          setModelDefault('');
+          setModelEscalation('');
+          setOpenaiBaseUrl('');
+          refreshUsage(0);
+        });
+      }
+    } catch (err: unknown) {
+      if (err instanceof ETagConflictError) {
+        setConflictOpen(true);
+      } else {
+        showToast(err instanceof Error ? err.message : 'Gagal menyimpan model default');
+      }
+    }
+  };
+
+  const envMap = new Map(apiUsage.envKeys.map((k) => [k.key, k]));
 
   return (
     <>
@@ -168,6 +210,87 @@ export function ApiPage() {
                 ))
               )}
             </div>
+          </section>
+
+          <section className="fluid-sheet">
+            <div className="sheet-head">
+              <h2 className="sheet-title">
+                <Cpu size={15} strokeWidth={2} color="var(--sky)" />
+                <span>Model &amp; Provider Defaults</span>
+              </h2>
+              <span className="tag tag--soft">config.yaml + .env</span>
+            </div>
+
+            <form onSubmit={handleSaveModels} className="sheet-body">
+              <div className="grid-2col grid-2col--equal" style={{ gap: 10 }}>
+                <label className="field-group">
+                  <span className="field-label">
+                    LLM Provider {envMap.get('HERMES_LLM_PROVIDER')?.isSet ? `(${envMap.get('HERMES_LLM_PROVIDER')?.maskedValue})` : '(belum diisi)'}
+                  </span>
+                  <input
+                    type="text"
+                    className="input mono"
+                    disabled={readOnly}
+                    placeholder="openai / openrouter / anthropic"
+                    value={llmProvider}
+                    onChange={(e) => setLlmProvider(e.target.value)}
+                  />
+                </label>
+
+                <label className="field-group">
+                  <span className="field-label">
+                    Model Default {envMap.get('HERMES_MODEL_DEFAULT')?.isSet ? `(${envMap.get('HERMES_MODEL_DEFAULT')?.maskedValue})` : '(belum diisi)'}
+                  </span>
+                  <input
+                    type="text"
+                    className="input mono"
+                    disabled={readOnly}
+                    placeholder="mis. gpt-4o-mini / deepseek-chat"
+                    value={modelDefault}
+                    onChange={(e) => setModelDefault(e.target.value)}
+                  />
+                </label>
+
+                <label className="field-group">
+                  <span className="field-label">
+                    Model Escalation {envMap.get('HERMES_MODEL_ESCALATION')?.isSet ? `(${envMap.get('HERMES_MODEL_ESCALATION')?.maskedValue})` : '(belum diisi)'}
+                  </span>
+                  <input
+                    type="text"
+                    className="input mono"
+                    disabled={readOnly}
+                    placeholder="mis. claude-sonnet-4 / gpt-4o"
+                    value={modelEscalation}
+                    onChange={(e) => setModelEscalation(e.target.value)}
+                  />
+                </label>
+
+                <label className="field-group">
+                  <span className="field-label">
+                    OpenAI Base URL {envMap.get('OPENAI_BASE_URL')?.isSet ? `(${envMap.get('OPENAI_BASE_URL')?.maskedValue})` : '(opsional)'}
+                  </span>
+                  <input
+                    type="url"
+                    className="input mono"
+                    disabled={readOnly}
+                    placeholder="https://openrouter.ai/api/v1"
+                    value={openaiBaseUrl}
+                    onChange={(e) => setOpenaiBaseUrl(e.target.value)}
+                  />
+                </label>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button
+                  type="submit"
+                  className="soft-btn soft-btn--ink soft-btn--sm"
+                  disabled={readOnly || (!llmProvider.trim() && !modelDefault.trim() && !modelEscalation.trim() && !openaiBaseUrl.trim())}
+                >
+                  <Save size={13} strokeWidth={2} />
+                  <span>Simpan Model Defaults ⚠</span>
+                </button>
+              </div>
+            </form>
           </section>
 
           <section className="fluid-sheet">
