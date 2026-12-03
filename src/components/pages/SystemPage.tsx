@@ -12,6 +12,8 @@ import {
   Trash2,
   FileCode2,
   Save,
+  ExternalLink,
+  Terminal,
 } from 'lucide-react';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { Switch, Modal } from '@/components/ui/Primitives';
@@ -31,13 +33,17 @@ export function SystemPage() {
   } = useWorkspace();
   const { system } = state;
 
+  const EMPTY_STDIO_JSON = '{\n  "command": "",\n  "args": [],\n  "lazy": true,\n  "idle_timeout_seconds": 300\n}';
   const [oauthUrl, setOauthUrl] = useState('');
   const [addMcpOpen, setAddMcpOpen] = useState(false);
+  const [editingMcpName, setEditingMcpName] = useState<string | null>(null);
+  const [newMcpType, setNewMcpType] = useState<'stdio' | 'oauth'>('stdio');
   const [newMcpName, setNewMcpName] = useState('');
-  const [newMcpJson, setNewMcpJson] = useState(
-    '{\n  "command": "npx",\n  "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/wortellemez/obsidian-vault"],\n  "lazy": true,\n  "idle_timeout_seconds": 300\n}'
-  );
-  const [reauthNote, setReauthNote] = useState<string | null>(null);
+  const [newMcpJson, setNewMcpJson] = useState(EMPTY_STDIO_JSON);
+  const [newMcpRemoteUrl, setNewMcpRemoteUrl] = useState('');
+  const [newMcpAuthUrl, setNewMcpAuthUrl] = useState('');
+  const [newMcpClientId, setNewMcpClientId] = useState('');
+  const [reauthNote, setReauthNote] = useState<{ text: string; authUrl?: string } | null>(null);
 
   const [soulDraft, setSoulDraft] = useState(system.soulManual);
   const [configDraft, setConfigDraft] = useState(system.configYaml);
@@ -73,18 +79,70 @@ export function SystemPage() {
     }
   };
 
-  const handleSaveMcp = async () => {
+  const openAddMcpModal = () => {
+    setEditingMcpName(null);
+    setNewMcpName('');
+    setNewMcpType('stdio');
+    setNewMcpJson(EMPTY_STDIO_JSON);
+    setNewMcpRemoteUrl('');
+    setNewMcpAuthUrl('');
+    setNewMcpClientId('');
+    setAddMcpOpen(true);
+  };
+
+  const triggerOAuthConnect = async (mcpName: string) => {
+    const r = await apiRequest<{ state: string; expires_at: string; auth_url?: string }>(
+      `/api/mcp/${encodeURIComponent(mcpName)}/reauth`,
+      { method: 'POST' }
+    );
+    if (r.data.auth_url) {
+      window.open(r.data.auth_url, '_blank', 'noopener,noreferrer');
+      setReauthNote({
+        text: `OAuth ${mcpName} dibuka (exp ${r.data.expires_at}). Jika popup diblokir, klik link di samping atau tempel URL localhost di OAuth Callback Bridge.`,
+        authUrl: r.data.auth_url,
+      });
+      showToast(`Mengarahkan ke halaman login ${mcpName}...`);
+    } else {
+      setReauthNote({
+        text: `Re-Auth ${mcpName}: state=${r.data.state} (exp ${r.data.expires_at}). Tempel callback URL atau atur Auth URL pada MCP ini.`,
+      });
+      showToast(`State OAuth ${mcpName} dibuat`);
+    }
+  };
+
+  const handleSaveMcp = async (connectAfterSave = false) => {
     const trimmed = newMcpName.trim();
     if (!trimmed) {
       showToast('Nama MCP wajib diisi');
       return;
     }
     let parsedCfg: Record<string, unknown>;
-    try {
-      parsedCfg = JSON.parse(newMcpJson);
-    } catch {
-      showToast('Format JSON config MCP tidak valid');
-      return;
+    if (newMcpType === 'oauth') {
+      const remoteUrl = newMcpRemoteUrl.trim();
+      const authUrl = newMcpAuthUrl.trim();
+      if (!remoteUrl && !authUrl) {
+        showToast('Remote MCP URL atau OAuth Authorize URL wajib diisi');
+        return;
+      }
+      parsedCfg = {
+        transport: 'http',
+        url: remoteUrl || authUrl,
+        ...(authUrl ? { auth_url: authUrl } : {}),
+        ...(newMcpClientId.trim() ? { client_id: newMcpClientId.trim() } : {}),
+        lazy: true,
+        enabled: true,
+      };
+    } else {
+      try {
+        parsedCfg = JSON.parse(newMcpJson);
+      } catch {
+        showToast('Format JSON config MCP tidak valid');
+        return;
+      }
+      if (!parsedCfg || typeof parsedCfg !== 'object' || !String((parsedCfg as any).command || '').trim()) {
+        showToast('Field "command" wajib diisi untuk MCP stdio');
+        return;
+      }
     }
     try {
       const res = await apiRequest(`/api/mcp/${encodeURIComponent(trimmed)}/config`, {
@@ -94,7 +152,12 @@ export function SystemPage() {
       });
       setAddMcpOpen(false);
       if (res.pendingAction) {
-        openConfirmModal(res.pendingAction, () => refreshMcp());
+        openConfirmModal(res.pendingAction, async () => {
+          await refreshMcp();
+          if (connectAfterSave && newMcpType === 'oauth') {
+            await triggerOAuthConnect(trimmed);
+          }
+        });
       }
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : 'Gagal menyimpan MCP');
@@ -162,10 +225,7 @@ export function SystemPage() {
                 type="button"
                 className="soft-btn soft-btn--ink soft-btn--sm"
                 disabled={readOnly}
-                onClick={() => {
-                  setNewMcpName('');
-                  setAddMcpOpen(true);
-                }}
+                onClick={openAddMcpModal}
               >
                 <Plus size={14} strokeWidth={2.2} />
                 <span>Add MCP</span>
@@ -174,8 +234,20 @@ export function SystemPage() {
 
             <div className="sheet-body">
               {reauthNote && (
-                <div className="tag tag--sky" style={{ marginBottom: 8, display: 'block' }}>
-                  {reauthNote}
+                <div className="tag tag--sky" style={{ marginBottom: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                  <span>{reauthNote.text}</span>
+                  {reauthNote.authUrl && (
+                    <a
+                      href={reauthNote.authUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="soft-btn soft-btn--sm soft-btn--ink"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      <ExternalLink size={12} />
+                      <span>Buka Login Provider</span>
+                    </a>
+                  )}
                 </div>
               )}
               {system.mcpIntegrations.length === 0 ? (
@@ -198,18 +270,24 @@ export function SystemPage() {
                         onClick={async () => {
                           try {
                             if (mcp.actionLabel === 'Re-Auth') {
-                              const r = await apiRequest<{ state: string; expires_at: string }>(
-                                `/api/mcp/${encodeURIComponent(mcp.name)}/reauth`,
-                                { method: 'POST' }
-                              );
-                              setReauthNote(`Re-Auth ${mcp.name}: state=${r.data.state} (exp ${r.data.expires_at})`);
-                              showToast(`State OAuth ${mcp.name} dibuat`);
+                              await triggerOAuthConnect(mcp.name);
                             } else {
-                              const r = await apiRequest<{ config: unknown }>(
+                              const r = await apiRequest<{ config: Record<string, any> }>(
                                 `/api/mcp/${encodeURIComponent(mcp.name)}/config`
                               );
+                              const cfg = r.data.config || {};
+                              setEditingMcpName(mcp.name);
                               setNewMcpName(mcp.name);
-                              setNewMcpJson(JSON.stringify(r.data.config, null, 2));
+                              if (cfg.url || cfg.auth_url || cfg.transport === 'http') {
+                                setNewMcpType('oauth');
+                                setNewMcpRemoteUrl(String(cfg.url || ''));
+                                setNewMcpAuthUrl(String(cfg.auth_url || cfg.oauth_url || ''));
+                                setNewMcpClientId(String(cfg.client_id || ''));
+                                setNewMcpJson(EMPTY_STDIO_JSON);
+                              } else {
+                                setNewMcpType('stdio');
+                                setNewMcpJson(JSON.stringify(cfg, null, 2));
+                              }
                               setAddMcpOpen(true);
                             }
                           } catch (err: unknown) {
@@ -222,8 +300,35 @@ export function SystemPage() {
                         ) : (
                           <KeyRound size={13} strokeWidth={1.9} />
                         )}
-                        <span>{mcp.actionLabel}</span>
+                        <span>{mcp.actionLabel === 'Re-Auth' ? 'Connect / Re-Auth' : 'Config'}</span>
                       </button>
+                      {mcp.actionLabel === 'Re-Auth' && (
+                        <button
+                          type="button"
+                          className="soft-btn soft-btn--sm"
+                          disabled={readOnly}
+                          title="Edit URL / OAuth config"
+                          onClick={async () => {
+                            try {
+                              const r = await apiRequest<{ config: Record<string, any> }>(
+                                `/api/mcp/${encodeURIComponent(mcp.name)}/config`
+                              );
+                              const cfg = r.data.config || {};
+                              setEditingMcpName(mcp.name);
+                              setNewMcpName(mcp.name);
+                              setNewMcpType('oauth');
+                              setNewMcpRemoteUrl(String(cfg.url || ''));
+                              setNewMcpAuthUrl(String(cfg.auth_url || cfg.oauth_url || ''));
+                              setNewMcpClientId(String(cfg.client_id || ''));
+                              setAddMcpOpen(true);
+                            } catch (err: unknown) {
+                              showToast(err instanceof Error ? err.message : 'Gagal memuat config MCP');
+                            }
+                          }}
+                        >
+                          <Settings size={13} strokeWidth={1.9} />
+                        </button>
+                      )}
 
                       <Switch
                         checked={mcp.enabled}
@@ -486,37 +591,117 @@ export function SystemPage() {
 
       <Modal
         open={addMcpOpen}
-        title="Add / Edit MCP Integration"
+        title={editingMcpName ? `Edit MCP Integration (${editingMcpName})` : 'Add MCP Integration'}
         onClose={() => setAddMcpOpen(false)}
         footer={
           <>
             <button type="button" className="soft-btn" onClick={() => setAddMcpOpen(false)}>Cancel</button>
-            <button type="button" className="soft-btn soft-btn--ink" disabled={readOnly} onClick={handleSaveMcp}>
-              <Plus size={14} strokeWidth={2.2} />
-              <span>Save MCP ⚠</span>
-            </button>
+            {newMcpType === 'oauth' ? (
+              <>
+                <button type="button" className="soft-btn" disabled={readOnly} onClick={() => handleSaveMcp(false)}>
+                  <Save size={14} strokeWidth={2} />
+                  <span>Save Config ⚠</span>
+                </button>
+                <button type="button" className="soft-btn soft-btn--ink" disabled={readOnly} onClick={() => handleSaveMcp(true)}>
+                  <ExternalLink size={14} strokeWidth={2} />
+                  <span>Save &amp; Connect OAuth ⚠</span>
+                </button>
+              </>
+            ) : (
+              <button type="button" className="soft-btn soft-btn--ink" disabled={readOnly} onClick={() => handleSaveMcp(false)}>
+                <Plus size={14} strokeWidth={2.2} />
+                <span>Save MCP ⚠</span>
+              </button>
+            )}
           </>
         }
       >
+        <div className="field-group">
+          <span className="field-label">Tipe Integrasi MCP</span>
+          <div className="segmented segmented--full" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={newMcpType === 'stdio'}
+              className={`segmented-item ${newMcpType === 'stdio' ? 'is-active' : ''}`}
+              onClick={() => setNewMcpType('stdio')}
+            >
+              <Terminal size={13} strokeWidth={1.9} />
+              <span>Local (stdio)</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={newMcpType === 'oauth'}
+              className={`segmented-item ${newMcpType === 'oauth' ? 'is-active' : ''}`}
+              onClick={() => setNewMcpType('oauth')}
+            >
+              <KeyRound size={13} strokeWidth={1.9} />
+              <span>Remote (OAuth)</span>
+            </button>
+          </div>
+        </div>
+
         <label className="field-group">
           <span className="field-label">MCP Name</span>
           <input
             type="text"
             className="input"
-            placeholder="e.g. github / filesystem / sanity"
+            placeholder={newMcpType === 'oauth' ? 'e.g. google-calendar / sanity / github-oauth' : 'e.g. github / filesystem / fetch'}
             value={newMcpName}
+            disabled={Boolean(editingMcpName)}
             onChange={(e) => setNewMcpName(e.target.value)}
           />
         </label>
-        <label className="field-group">
-          <span className="field-label">JSON Config (otomatis lazy: true &amp; idle 300s)</span>
-          <textarea
-            className="textarea mono"
-            rows={7}
-            value={newMcpJson}
-            onChange={(e) => setNewMcpJson(e.target.value)}
-          />
-        </label>
+
+        {newMcpType === 'stdio' ? (
+          <label className="field-group">
+            <span className="field-label">JSON Config stdio (otomatis lazy: true &amp; idle 300s)</span>
+            <textarea
+              className="textarea mono"
+              rows={7}
+              placeholder={EMPTY_STDIO_JSON}
+              value={newMcpJson}
+              onChange={(e) => setNewMcpJson(e.target.value)}
+            />
+          </label>
+        ) : (
+          <div className="col-stack" style={{ gap: 10 }}>
+            <label className="field-group">
+              <span className="field-label">Remote MCP URL (HTTP / SSE)</span>
+              <input
+                type="url"
+                className="input mono"
+                placeholder="https://mcp.example.com/sse"
+                value={newMcpRemoteUrl}
+                onChange={(e) => setNewMcpRemoteUrl(e.target.value)}
+              />
+            </label>
+            <label className="field-group">
+              <span className="field-label">OAuth Authorize URL (halaman login provider)</span>
+              <input
+                type="url"
+                className="input mono"
+                placeholder="https://github.com/login/oauth/authorize"
+                value={newMcpAuthUrl}
+                onChange={(e) => setNewMcpAuthUrl(e.target.value)}
+              />
+            </label>
+            <label className="field-group">
+              <span className="field-label">Client ID (opsional)</span>
+              <input
+                type="text"
+                className="input mono"
+                placeholder="client_id..."
+                value={newMcpClientId}
+                onChange={(e) => setNewMcpClientId(e.target.value)}
+              />
+            </label>
+            <p className="text-xs text-muted">
+              Redirect otomatis ke <span className="mono">/api/mcp/oauth/callback</span>. Tidak perlu menulis JSON manual.
+            </p>
+          </div>
+        )}
       </Modal>
 
       <ConflictDialog
