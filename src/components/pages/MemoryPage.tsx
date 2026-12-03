@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Calendar,
   FolderTree,
@@ -8,15 +8,21 @@ import {
   Search,
   ChevronDown,
   ChevronRight,
+  ChevronLeft,
   Folder,
   FileText,
   Pencil,
   Eye,
   Save,
+  Trash2,
+  Plus,
+  RefreshCw,
 } from 'lucide-react';
 import { useWorkspace } from '@/context/WorkspaceContext';
+import { apiRequest, ETagConflictError } from '@/lib/apiClient';
+import { ConflictDialog } from '@/components/ConflictDialog';
 
-const FOLDERS = [
+const BASE_FOLDERS = [
   { key: '00-Inbox', label: '00-Inbox' },
   { key: '01-Daily', label: '01-Daily (Notes)' },
   { key: '02-Projects', label: '02-Projects' },
@@ -24,6 +30,21 @@ const FOLDERS = [
 ];
 
 const GRAPH_NODE_COLORS = ['#0ea5e9', '#ff6b4a', '#12b886', '#eab308', '#8b5cf6', '#ec4899'];
+
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
 
 function renderInlineFormatted(text: string): React.ReactNode[] {
   const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
@@ -95,79 +116,311 @@ function MarkdownPreview({ content }: { content: string }) {
 }
 
 export function MemoryPage() {
-  const { state, setState, showToast, addActivityLog } = useWorkspace();
-  const activeNote =
-    state.vaultNotes[state.activeNotePath] || Object.values(state.vaultNotes)[0];
+  const {
+    state,
+    setState,
+    showToast,
+    addActivityLog,
+    vaultReadOnly,
+    refreshMemory,
+    openVaultFile,
+  } = useWorkspace();
 
-  const [draftContent, setDraftContent] = useState(activeNote.content);
+  const activePath = state.activeNotePath;
+  const activeNote = activePath
+    ? state.vaultNotes[activePath]
+    : Object.values(state.vaultNotes)[0];
+
+  const [draftContent, setDraftContent] = useState(activeNote?.content ?? '');
+  const [saving, setSaving] = useState(false);
+  const [loadingNote, setLoadingNote] = useState(false);
+  const [newNotePath, setNewNotePath] = useState('');
+  const [showNewInput, setShowNewInput] = useState(false);
+
+  const now = useMemo(() => new Date(), []);
+  const [calYear, setCalYear] = useState(now.getFullYear());
+  const [calMonth, setCalMonth] = useState(now.getMonth()); // 0-indexed
+
+  const [conflict, setConflict] = useState<{
+    path: string;
+    localContent: string;
+    latestContent: string;
+    latestEtag: string | null;
+  } | null>(null);
 
   useEffect(() => {
-    setDraftContent(activeNote.content);
-  }, [state.activeNotePath, activeNote.content]);
+    setDraftContent(activeNote?.content ?? '');
+  }, [activePath, activeNote?.content]);
+
+  // Lazy-load content when activeNote has not been fetched from bridge yet
+  useEffect(() => {
+    if (!activePath || !activeNote || activeNote.loaded) return;
+    let cancelled = false;
+    setLoadingNote(true);
+    openVaultFile(activePath).finally(() => {
+      if (!cancelled) setLoadingNote(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activePath, activeNote, openVaultFile]);
+
+  const selectNote = async (path: string) => {
+    setState((prev) => ({ ...prev, activeNotePath: path }));
+    const existing = state.vaultNotes[path];
+    if (!existing || !existing.loaded) {
+      setLoadingNote(true);
+      await openVaultFile(path);
+      setLoadingNote(false);
+    }
+  };
 
   const charCount = draftContent.length;
   const charLabel =
     charCount >= 1000 ? `${(charCount / 1000).toFixed(1)}k characters` : `${charCount} characters`;
 
   const query = state.memorySearch.trim().toLowerCase();
-  const noteEntries = Object.keys(state.vaultNotes);
 
-  const handleSaveNote = () => {
-    setState((prev) => ({
-      ...prev,
-      vaultNotes: {
-        ...prev.vaultNotes,
-        [prev.activeNotePath]: {
-          ...prev.vaultNotes[prev.activeNotePath],
-          content: draftContent,
-          lastSynced: 'just now',
+  // Merge standard folders + any dynamic top-level folders from actual vault files
+  const allFolders = useMemo(() => {
+    const map = new Map(BASE_FOLDERS.map((f) => [f.key, f.label]));
+    Object.values(state.vaultNotes).forEach((note) => {
+      if (note.folder && !map.has(note.folder)) {
+        map.set(note.folder, note.folder);
+      }
+    });
+    return Array.from(map.entries()).map(([key, label]) => ({ key, label }));
+  }, [state.vaultNotes]);
+
+  const handleSaveNote = async (overrideEtag?: string | null) => {
+    if (!activePath || vaultReadOnly) return;
+    setSaving(true);
+    try {
+      const headers: Record<string, string> = {};
+      const ifMatch = overrideEtag !== undefined ? overrideEtag : activeNote?.etag;
+      if (ifMatch) headers['If-Match'] = ifMatch;
+
+      const res = await apiRequest<{ path: string; saved: boolean }>(
+        `/api/memory/file?path=${encodeURIComponent(activePath)}`,
+        {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({ content: draftContent }),
+        }
+      );
+
+      const parts = activePath.split('/');
+      const folder = parts.length > 1 ? parts[0] : '00-Inbox';
+      const name = parts[parts.length - 1];
+
+      setState((prev) => ({
+        ...prev,
+        vaultNotes: {
+          ...prev.vaultNotes,
+          [activePath]: {
+            folder,
+            name,
+            lastSynced: 'just now',
+            content: draftContent,
+            loaded: true,
+            etag: res.etag,
+            isSyncConflict: name.includes('.sync-conflict-'),
+          },
         },
-      },
-    }));
-    addActivityLog(`[Memory] Saved & synced ${state.activeNotePath}`);
-    showToast(`Tersimpan: ${state.activeNotePath}`);
+      }));
+      setConflict(null);
+      addActivityLog(`[Memory] Saved & synced ${activePath}`);
+      showToast(`Tersimpan: ${activePath}`);
+    } catch (err: any) {
+      if (err instanceof ETagConflictError) {
+        try {
+          const latest = await apiRequest<{ path: string; content: string }>(
+            `/api/memory/file?path=${encodeURIComponent(activePath)}`
+          );
+          setConflict({
+            path: activePath,
+            localContent: draftContent,
+            latestContent: latest.data.content,
+            latestEtag: latest.etag,
+          });
+        } catch {
+          setConflict({
+            path: activePath,
+            localContent: draftContent,
+            latestContent: '',
+            latestEtag: null,
+          });
+        }
+      } else {
+        showToast(err?.message || 'Gagal menyimpan catatan');
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const handleOpenCalendarDay = (day: number) => {
-    const padded = String(day).padStart(2, '0');
-    const path = `01-Daily/2026-12-${padded}.md`;
+  const handleDeleteNote = async () => {
+    if (!activePath || !activeNote || vaultReadOnly) return;
+    setSaving(true);
+    try {
+      // If unsaved local-only draft (no etag), just remove locally
+      if (!activeNote.etag) {
+        setState((prev) => {
+          const next = { ...prev.vaultNotes };
+          delete next[activePath];
+          return {
+            ...prev,
+            vaultNotes: next,
+            activeNotePath: Object.keys(next)[0] || '',
+          };
+        });
+        showToast(`Draft dihapus: ${activePath}`);
+        return;
+      }
+
+      await apiRequest(`/api/memory/file?path=${encodeURIComponent(activePath)}`, {
+        method: 'DELETE',
+        headers: { 'If-Match': activeNote.etag },
+      });
+      addActivityLog(`[Memory] Deleted ${activePath}`);
+      showToast(`Dihapus: ${activePath}`);
+      await refreshMemory();
+    } catch (err: any) {
+      if (err instanceof ETagConflictError) {
+        showToast('Konflik ETag (409) saat hapus — memuat ulang versi terbaru.');
+        await openVaultFile(activePath);
+      } else {
+        showToast(err?.message || 'Gagal menghapus catatan');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleCreateNewNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (vaultReadOnly) return;
+    let raw = newNotePath.trim().replace(/^\/+/, '');
+    if (!raw) return;
+    if (!raw.endsWith('.md')) raw += '.md';
+    if (!raw.includes('/')) raw = `00-Inbox/${raw}`;
+    const parts = raw.split('/');
+    const folder = parts[0];
+    const name = parts[parts.length - 1];
+    const initialContent = `# ${name.replace(/\.md$/, '')}\n\n- `;
+
+    setState((prev) => ({
+      ...prev,
+      activeNotePath: raw,
+      memoryViewMode: 'edit',
+      expandedFolders: { ...prev.expandedFolders, 'obsidian-vault': true, [folder]: true },
+      vaultNotes: prev.vaultNotes[raw]
+        ? prev.vaultNotes
+        : {
+            ...prev.vaultNotes,
+            [raw]: {
+              folder,
+              name,
+              lastSynced: 'belum disimpan',
+              content: initialContent,
+              loaded: true,
+              etag: null,
+              isSyncConflict: name.includes('.sync-conflict-'),
+            },
+          },
+    }));
+    setNewNotePath('');
+    setShowNewInput(false);
+    showToast(`Draft dibuat: ${raw} (klik Save & Sync untuk simpan ke vault)`);
+  };
+
+  const handleOpenCalendarDay = async (day: number) => {
+    const mm = String(calMonth + 1).padStart(2, '0');
+    const dd = String(day).padStart(2, '0');
+    const path = `01-Daily/${calYear}-${mm}-${dd}.md`;
     const exists = Boolean(state.vaultNotes[path]);
+
+    if (exists) {
+      await selectNote(path);
+      return;
+    }
+
+    if (vaultReadOnly) {
+      showToast('Vault dalam mode read-only.');
+      return;
+    }
 
     setState((prev) => ({
       ...prev,
       activeNotePath: path,
-      expandedFolders: { ...prev.expandedFolders, '01-Daily': true },
-      vaultNotes: exists
-        ? prev.vaultNotes
-        : {
-            ...prev.vaultNotes,
-            [path]: {
-              folder: '01-Daily',
-              name: `2026-12-${padded}.md`,
-              date: `2026-12-${padded}`,
-              lastSynced: 'just now',
-              content: `# Daily Distillation - Dec ${day}, 2026\nSynced via Syncthing to vm-hermes\n\n## Notes\n- `,
-            },
-          },
+      memoryViewMode: 'edit',
+      expandedFolders: { ...prev.expandedFolders, 'obsidian-vault': true, '01-Daily': true },
+      vaultNotes: {
+        ...prev.vaultNotes,
+        [path]: {
+          folder: '01-Daily',
+          name: `${calYear}-${mm}-${dd}.md`,
+          date: `${calYear}-${mm}-${dd}`,
+          lastSynced: 'belum disimpan',
+          content: `# Daily Distillation - ${MONTH_NAMES[calMonth]} ${day}, ${calYear}\nSynced via Syncthing to vm-hermes\n\n## Notes\n- `,
+          loaded: true,
+          etag: null,
+          isSyncConflict: false,
+        },
+      },
     }));
-    if (!exists) showToast(`Daily note dibuat: ${path}`);
+    showToast(`Draft daily note dibuat: ${path}`);
   };
 
-  const graphPositions = [
-    { x: 140, y: 42 },
-    { x: 140, y: 112 },
-    { x: 58, y: 176 },
-    { x: 222, y: 176 },
-    { x: 55, y: 76 },
-    { x: 225, y: 76 },
-  ];
-  const graphEdges = [
-    [0, 1],
-    [1, 2],
-    [1, 3],
-    [1, 4],
-    [1, 5],
-  ];
+  // Calendar math
+  const firstDayOfMonth = new Date(calYear, calMonth, 1).getDay(); // 0=Sun
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+
+  const shiftMonth = (delta: number) => {
+    const next = new Date(calYear, calMonth + delta, 1);
+    setCalYear(next.getFullYear());
+    setCalMonth(next.getMonth());
+  };
+
+  // Client-side graph layout from real state.vaultGraph (fallback to vaultNotes)
+  const graphData = useMemo(() => {
+    const rawNodes =
+      state.vaultGraph.nodes.length > 0
+        ? state.vaultGraph.nodes
+        : Object.entries(state.vaultNotes).map(([id, n]) => ({
+            id,
+            title: n.name.replace(/\.md$/, ''),
+            tags: [],
+          }));
+    const limited = rawNodes.slice(0, 24);
+    const count = limited.length;
+    const cx = 140;
+    const cy = 110;
+    const posMap = new Map<string, { x: number; y: number }>();
+
+    limited.forEach((node, i) => {
+      if (count === 1) {
+        posMap.set(node.id, { x: cx, y: cy });
+      } else if (i === 0 && count > 4) {
+        posMap.set(node.id, { x: cx, y: cy });
+      } else {
+        const ringIdx = count > 4 ? i - 1 : i;
+        const ringTotal = count > 4 ? count - 1 : count;
+        const angle = (ringIdx / Math.max(1, ringTotal)) * Math.PI * 2 - Math.PI / 2;
+        const rx = count > 10 ? 102 : 84;
+        const ry = count > 10 ? 78 : 68;
+        posMap.set(node.id, {
+          x: cx + Math.cos(angle) * rx,
+          y: cy + Math.sin(angle) * ry,
+        });
+      }
+    });
+
+    const edges = state.vaultGraph.links.filter(
+      (l) => posMap.has(l.source) && posMap.has(l.target)
+    );
+    return { nodes: limited, posMap, edges };
+  }, [state.vaultGraph, state.vaultNotes]);
 
   return (
     <div className="grid-2col grid-2col--memory">
@@ -175,10 +428,50 @@ export function MemoryPage() {
       <section className="fluid-sheet">
         <div className="sheet-head">
           <h2 className="sheet-title">Memory Explorer</h2>
-          <span className="tag tag--mint">Obsidian</span>
+          <div className="flex-row" style={{ gap: 6 }}>
+            <button
+              type="button"
+              className="soft-btn soft-btn--sm"
+              onClick={() => refreshMemory()}
+              title="Refresh vault"
+            >
+              <RefreshCw size={12} strokeWidth={2} />
+            </button>
+            <button
+              type="button"
+              className="soft-btn soft-btn--sm soft-btn--coral"
+              disabled={vaultReadOnly}
+              onClick={() => setShowNewInput((v) => !v)}
+              title="Buat catatan baru"
+            >
+              <Plus size={13} strokeWidth={2.2} />
+              <span>Baru</span>
+            </button>
+            <span className="tag tag--mint">Obsidian</span>
+          </div>
         </div>
 
         <div className="sheet-body" style={{ flex: 1 }}>
+          {showNewInput && (
+            <form onSubmit={handleCreateNewNote} className="flex-row" style={{ gap: 6 }}>
+              <input
+                type="text"
+                className="input mono"
+                placeholder="00-Inbox/catatan.md"
+                value={newNotePath}
+                onChange={(e) => setNewNotePath(e.target.value)}
+                disabled={vaultReadOnly}
+              />
+              <button
+                type="submit"
+                className="soft-btn soft-btn--ink soft-btn--sm"
+                disabled={vaultReadOnly || !newNotePath.trim()}
+              >
+                Buat
+              </button>
+            </form>
+          )}
+
           <div className="segmented segmented--full" role="tablist">
             <button
               type="button"
@@ -248,17 +541,20 @@ export function MemoryPage() {
                     <Folder size={15} strokeWidth={1.9} color="var(--sky)" />
                     <strong style={{ color: 'var(--ink)' }}>obsidian-vault</strong>
                   </span>
+                  <span className="text-xs text-muted tabular">
+                    {Object.keys(state.vaultNotes).length}
+                  </span>
                 </button>
 
                 {state.expandedFolders['obsidian-vault'] && (
                   <div className="tree-children">
-                    {FOLDERS.map((folder) => {
+                    {allFolders.map((folder) => {
                       const notes = Object.entries(state.vaultNotes).filter(([path, note]) => {
                         if (note.folder !== folder.key) return false;
                         if (!query) return true;
                         return (
                           path.toLowerCase().includes(query) ||
-                          note.content.toLowerCase().includes(query)
+                          (note.content || '').toLowerCase().includes(query)
                         );
                       });
                       const isOpen = query
@@ -306,18 +602,32 @@ export function MemoryPage() {
                                   <button
                                     key={path}
                                     type="button"
-                                    className={`tree-file-btn ${path === state.activeNotePath ? 'is-active' : ''}`}
-                                    onClick={() =>
-                                      setState((prev) => ({ ...prev, activeNotePath: path }))
-                                    }
+                                    className={`tree-file-btn ${path === activePath ? 'is-active' : ''}`}
+                                    onClick={() => selectNote(path)}
                                   >
-                                    <span className="flex-row">
+                                    <span className="flex-row" style={{ minWidth: 0 }}>
                                       <FileText size={13} strokeWidth={1.8} />
-                                      <span>{note.name}</span>
+                                      <span
+                                        style={{
+                                          overflow: 'hidden',
+                                          textOverflow: 'ellipsis',
+                                          whiteSpace: 'nowrap',
+                                        }}
+                                      >
+                                        {note.name}
+                                      </span>
                                     </span>
-                                    {path === state.activeNotePath && (
-                                      <span className="dot dot--coral" />
-                                    )}
+                                    <span className="flex-row" style={{ gap: 4 }}>
+                                      {note.isSyncConflict && (
+                                        <span
+                                          className="tag tag--coral"
+                                          style={{ fontSize: '0.62rem', padding: '1px 5px' }}
+                                        >
+                                          CONFLICT
+                                        </span>
+                                      )}
+                                      {path === activePath && <span className="dot dot--coral" />}
+                                    </span>
                                   </button>
                                 ))
                               )}
@@ -332,59 +642,69 @@ export function MemoryPage() {
             )}
 
             {state.memoryTab === 'graph' && (
-              <svg
-                className="graph-svg"
-                viewBox="0 0 280 220"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-label="Note Relationship Graph"
-              >
-                {graphEdges
-                  .filter(([a, b]) => noteEntries[a] && noteEntries[b])
-                  .map(([a, b], idx) => (
-                    <line
-                      key={idx}
-                      x1={graphPositions[a].x}
-                      y1={graphPositions[a].y}
-                      x2={graphPositions[b].x}
-                      y2={graphPositions[b].y}
-                      stroke="rgba(24, 26, 31, 0.16)"
-                      strokeWidth="1.5"
-                      strokeDasharray="4 3"
-                    />
-                  ))}
-                {noteEntries.slice(0, graphPositions.length).map((path, i) => {
-                  const p = graphPositions[i];
-                  const active = path === state.activeNotePath;
-                  const label = state.vaultNotes[path].name.replace('.md', '');
-                  const fill = GRAPH_NODE_COLORS[i % GRAPH_NODE_COLORS.length];
-                  return (
-                    <g
-                      key={path}
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => setState((prev) => ({ ...prev, activeNotePath: path }))}
-                    >
-                      <circle
-                        cx={p.x}
-                        cy={p.y}
-                        r={active ? 11 : 8}
-                        fill={fill}
-                        stroke={active ? '#181a1f' : '#ffffff'}
-                        strokeWidth={active ? 2.5 : 2}
+              graphData.nodes.length === 0 ? (
+                <p className="text-xs text-muted">Belum ada catatan di vault untuk graph.</p>
+              ) : (
+                <svg
+                  className="graph-svg"
+                  viewBox="0 0 280 220"
+                  xmlns="http://www.w3.org/2000/svg"
+                  aria-label="Note Relationship Graph"
+                >
+                  {graphData.edges.map((edge, idx) => {
+                    const pA = graphData.posMap.get(edge.source);
+                    const pB = graphData.posMap.get(edge.target);
+                    if (!pA || !pB) return null;
+                    return (
+                      <line
+                        key={idx}
+                        x1={pA.x}
+                        y1={pA.y}
+                        x2={pB.x}
+                        y2={pB.y}
+                        stroke="rgba(24, 26, 31, 0.16)"
+                        strokeWidth="1.5"
+                        strokeDasharray="4 3"
                       />
-                      <text
-                        x={p.x}
-                        y={p.y + 22}
-                        textAnchor="middle"
-                        fontSize="9"
-                        fontWeight={active ? 700 : 600}
-                        fill="#4b5262"
+                    );
+                  })}
+                  {graphData.nodes.map((node, i) => {
+                    const p = graphData.posMap.get(node.id);
+                    if (!p) return null;
+                    const active = node.id === activePath;
+                    const label = (node.title || node.id.split('/').pop() || node.id)
+                      .replace(/\.md$/, '')
+                      .slice(0, 14);
+                    const fill = GRAPH_NODE_COLORS[i % GRAPH_NODE_COLORS.length];
+                    return (
+                      <g
+                        key={node.id}
+                        style={{ cursor: 'pointer' }}
+                        onClick={() => selectNote(node.id)}
                       >
-                        {label}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
+                        <circle
+                          cx={p.x}
+                          cy={p.y}
+                          r={active ? 10 : 7}
+                          fill={fill}
+                          stroke={active ? '#181a1f' : '#ffffff'}
+                          strokeWidth={active ? 2.5 : 2}
+                        />
+                        <text
+                          x={p.x}
+                          y={p.y + 19}
+                          textAnchor="middle"
+                          fontSize="8.5"
+                          fontWeight={active ? 700 : 600}
+                          fill="#4b5262"
+                        >
+                          {label}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              )
             )}
 
             {state.memoryTab === 'calendar' && (
@@ -398,19 +718,41 @@ export function MemoryPage() {
         {/* Calendar Section */}
         <div className="sheet-section">
           <div className="flex-between">
-            <strong className="text-sm" style={{ fontFamily: 'var(--font-head)' }}>
-              December 2026
-            </strong>
+            <div className="flex-row" style={{ gap: 6 }}>
+              <button
+                type="button"
+                className="soft-btn soft-btn--sm"
+                style={{ padding: '2px 6px' }}
+                onClick={() => shiftMonth(-1)}
+                aria-label="Bulan sebelumnya"
+              >
+                <ChevronLeft size={13} />
+              </button>
+              <strong className="text-sm" style={{ fontFamily: 'var(--font-head)' }}>
+                {MONTH_NAMES[calMonth]} {calYear}
+              </strong>
+              <button
+                type="button"
+                className="soft-btn soft-btn--sm"
+                style={{ padding: '2px 6px' }}
+                onClick={() => shiftMonth(1)}
+                aria-label="Bulan berikutnya"
+              >
+                <ChevronRight size={13} />
+              </button>
+            </div>
             <span className="text-xs text-muted">Pilih tanggal</span>
           </div>
           <div className="calendar-grid">
-            <span className="calendar-day calendar-day--empty" />
-            <span className="calendar-day calendar-day--empty" />
-            {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => {
-              const padded = String(day).padStart(2, '0');
-              const notePath = `01-Daily/2026-12-${padded}.md`;
+            {Array.from({ length: firstDayOfMonth }, (_, i) => (
+              <span key={`empty-${i}`} className="calendar-day calendar-day--empty" />
+            ))}
+            {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((day) => {
+              const mm = String(calMonth + 1).padStart(2, '0');
+              const dd = String(day).padStart(2, '0');
+              const notePath = `01-Daily/${calYear}-${mm}-${dd}.md`;
               const hasNote = Boolean(state.vaultNotes[notePath]);
-              const isActive = state.activeNotePath === notePath;
+              const isActive = activePath === notePath;
               return (
                 <button
                   key={day}
@@ -430,11 +772,22 @@ export function MemoryPage() {
       {/* Right Column: Markdown Viewer & Editor */}
       <section className="fluid-sheet">
         <div className="sheet-head">
-          <div className="flex-row">
+          <div className="flex-row" style={{ minWidth: 0 }}>
             <FileText size={16} strokeWidth={1.9} color="var(--coral)" />
-            <span className="mono text-sm" style={{ fontWeight: 700 }}>
-              {state.activeNotePath}
+            <span
+              className="mono text-sm"
+              style={{
+                fontWeight: 700,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {activePath || 'Belum ada catatan dipilih'}
             </span>
+            {activeNote?.isSyncConflict && (
+              <span className="tag tag--coral">SYNC CONFLICT</span>
+            )}
           </div>
 
           <div className="flex-row">
@@ -442,6 +795,7 @@ export function MemoryPage() {
               <button
                 type="button"
                 className={`segmented-item ${state.memoryViewMode === 'edit' ? 'is-active' : ''}`}
+                disabled={!activeNote || vaultReadOnly}
                 onClick={() => setState((prev) => ({ ...prev, memoryViewMode: 'edit' }))}
               >
                 <Pencil size={13} strokeWidth={1.9} />
@@ -450,41 +804,54 @@ export function MemoryPage() {
               <button
                 type="button"
                 className={`segmented-item ${state.memoryViewMode === 'preview' ? 'is-active' : ''}`}
-                onClick={() => {
-                  setState((prev) => ({
-                    ...prev,
-                    memoryViewMode: 'preview',
-                    vaultNotes: {
-                      ...prev.vaultNotes,
-                      [prev.activeNotePath]: {
-                        ...prev.vaultNotes[prev.activeNotePath],
-                        content: draftContent,
-                      },
-                    },
-                  }));
-                }}
+                disabled={!activeNote}
+                onClick={() => setState((prev) => ({ ...prev, memoryViewMode: 'preview' }))}
               >
                 <Eye size={13} strokeWidth={1.9} />
                 <span>Preview</span>
               </button>
             </div>
 
+            {activeNote && (
+              <button
+                type="button"
+                className="soft-btn soft-btn--danger soft-btn--sm"
+                disabled={vaultReadOnly || saving}
+                onClick={handleDeleteNote}
+                title="Hapus catatan (tanpa konfirmasi per D-04)"
+              >
+                <Trash2 size={13} strokeWidth={1.9} />
+              </button>
+            )}
+
             <button
               type="button"
               className="soft-btn soft-btn--ink soft-btn--sm"
-              onClick={handleSaveNote}
+              disabled={!activeNote || vaultReadOnly || saving}
+              onClick={() => handleSaveNote()}
             >
               <Save size={13} strokeWidth={2} />
-              <span>Save &amp; Sync</span>
+              <span>{saving ? 'Saving...' : 'Save & Sync'}</span>
             </button>
           </div>
         </div>
 
-        {state.memoryViewMode === 'edit' ? (
+        {!activeNote ? (
+          <div className="sheet-body" style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+            <p className="text-sm text-muted">
+              Pilih catatan dari explorer/kalender, atau klik <strong>+ Baru</strong> untuk membuat catatan.
+            </p>
+          </div>
+        ) : loadingNote ? (
+          <div className="sheet-body" style={{ flex: 1 }}>
+            <p className="text-sm text-muted">Memuat isi catatan dari vault...</p>
+          </div>
+        ) : state.memoryViewMode === 'edit' && !vaultReadOnly ? (
           <textarea
             className="md-editor-textarea"
             value={draftContent}
             onChange={(e) => setDraftContent(e.target.value)}
+            disabled={vaultReadOnly}
           />
         ) : (
           <MarkdownPreview content={draftContent} />
@@ -498,11 +865,33 @@ export function MemoryPage() {
           }}
         >
           <span className="tabular">
-            {charLabel}, synced {activeNote.lastSynced}
+            {activeNote
+              ? `${charLabel}, synced ${activeNote.lastSynced}${vaultReadOnly ? ' (read-only)' : ''}`
+              : 'Tidak ada catatan aktif'}
           </span>
           <span className="mono">~/obsidian-vault/</span>
         </div>
       </section>
+
+      <ConflictDialog
+        open={Boolean(conflict)}
+        fileName={conflict?.path || ''}
+        localContent={conflict?.localContent || ''}
+        latestContent={conflict?.latestContent || ''}
+        onClose={() => setConflict(null)}
+        onReloadLatest={async () => {
+          if (conflict) {
+            await openVaultFile(conflict.path);
+          }
+          setConflict(null);
+          showToast('Versi terbaru dari server dimuat ulang.');
+        }}
+        onForceOverwrite={async () => {
+          if (conflict) {
+            await handleSaveNote(conflict.latestEtag);
+          }
+        }}
+      />
     </div>
   );
 }

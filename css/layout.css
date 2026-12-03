@@ -1,0 +1,304 @@
+/* ==========================================================================
+   App Shell, Header, Overlay Drawers & Responsive Page Grids
+   ========================================================================== */
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+/* Top Header */
+.app-header {
+  height: var(--header-height);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+  border-bottom: var(--border-width) solid var(--color-border);
+  z-index: 30;
+}
+
+.header-left,
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.brand-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.brand-title {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: var(--text-base);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.breadcrumb-sep {
+  font-size: var(--text-base);
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+/* Hamburger Icon */
+.hamburger-icon {
+  display: inline-flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 18px;
+  height: 13px;
+}
+
+.hamburger-icon span {
+  display: block;
+  height: 2px;
+  width: 100%;
+  background: var(--color-text);
+  border-radius: 1px;
+}
+
+.hamburger-icon--sm {
+  width: 14px;
+  height: 10px;
+}
+
+/* Main Viewport */
+.app-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.page-container {
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--space-4);
+}
+
+/* Overlay Backdrop */
+.overlay-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.18);
+  z-index: 35;
+}
+
+.overlay-backdrop[hidden] {
+  display: none;
+}
+
+/* Left & Right Overlay Drawers */
+.drawer {
+  position: absolute;
+  top: var(--space-2);
+  bottom: var(--space-2);
+  width: var(--drawer-width);
+  max-width: calc(100% - 24px);
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-drawer);
+  display: flex;
+  flex-direction: column;
+  z-index: 40;
+}
+
+.drawer[hidden] {
+  display: none;
+}
+
+.drawer--left {
+  left: var(--space-2);
+}
+
+.drawer--right {
+  right: var(--space-2);
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.drawer-title {
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.drawer-body {
+  padding: var(--space-3);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* Left Nav List (Radio-dot style matching Wireframe #1) */
+.nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 9px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+  font-size: var(--text-base);
+}
+
+.nav-item:hover {
+  background: var(--color-surface-muted);
+}
+
+.nav-item.is-active {
+  background: var(--color-surface-active);
+  font-weight: 700;
+}
+
+.nav-radio {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-border);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.nav-item.is-active .nav-radio {
+  background: var(--color-accent);
+}
+
+/* Right Sessions Drawer */
+.drawer-section-label {
+  font-size: var(--text-xs);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+  margin-top: var(--space-1);
+}
+
+.session-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.session-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
+  font-size: var(--text-sm);
+}
+
+.session-item:hover {
+  background: var(--color-surface-muted);
+}
+
+.session-item.is-active {
+  background: var(--color-surface-active);
+  font-weight: 700;
+}
+
+.session-checkbox {
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.session-item.is-active .session-checkbox {
+  background: var(--color-accent);
+}
+
+/* Shared 2-Column Page Layouts */
+.grid-2col {
+  display: grid;
+  gap: var(--space-4);
+  min-height: 100%;
+}
+
+.grid-2col--workspace {
+  grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr);
+  height: 100%;
+  min-height: 540px;
+}
+
+.grid-2col--team {
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+}
+
+.grid-2col--memory {
+  grid-template-columns: minmax(280px, 0.9fr) minmax(0, 1.7fr);
+}
+
+.grid-2col--equal {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.col-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (max-width: 960px) {
+  .grid-2col--workspace,
+  .grid-2col--team,
+  .grid-2col--memory,
+  .grid-2col--equal {
+    grid-template-columns: 1fr;
+    height: auto;
+  }
+
+  .header-right .pill-btn:not(.pill-btn--session) {
+    padding: 4px 8px;
+    font-size: var(--text-xs);
+  }
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    padding: 0 var(--space-2);
+  }
+
+  #btn-token-pill,
+  #btn-vps-pill {
+    display: none;
+  }
+
+  .page-container {
+    padding: var(--space-2);
+  }
+}

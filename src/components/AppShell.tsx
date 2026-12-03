@@ -22,6 +22,7 @@ import { TeamPage } from '@/components/pages/TeamPage';
 import { MemoryPage } from '@/components/pages/MemoryPage';
 import { ApiPage } from '@/components/pages/ApiPage';
 import { SystemPage } from '@/components/pages/SystemPage';
+import { ConfirmModal } from '@/components/ConfirmModal';
 
 const NAV_ITEMS: Array<{
   key: PageKey;
@@ -37,7 +38,23 @@ const NAV_ITEMS: Array<{
 ];
 
 export function AppShell() {
-  const { state, setState, toasts, showToast, addActivityLog, navigateTo } = useWorkspace();
+  const {
+    state,
+    setState,
+    toasts,
+    showToast,
+    addActivityLog,
+    navigateTo,
+    bridgeReachable,
+    gatewayUp,
+    syncthingUp,
+    readOnly,
+    pendingAction,
+    closeConfirmModal,
+    onConfirmResolved,
+    createNewSession,
+    loadSessionHistory,
+  } = useWorkspace();
   const [openDrawer, setOpenDrawer] = useState<'none' | 'nav' | 'sessions'>('none');
 
   const currentMeta = NAV_ITEMS.find((n) => n.key === state.currentPage) || NAV_ITEMS[0];
@@ -69,37 +86,20 @@ export function AppShell() {
       activeSessionId: sessionId,
       currentPage: 'workspace',
     }));
-    addActivityLog(`[Session] Switched to "${sess?.title || sessionId}"`);
+    loadSessionHistory(sessionId, state.activeChannel || 'group');
     showToast(`Sesi aktif: ${sess?.title || sessionId}`);
     setOpenDrawer('none');
   };
 
-  const handleCreateSession = () => {
+  const handleCreateSession = async () => {
     const num = state.sessions.length + 1;
-    const id = `session-${Date.now()}`;
     const title = `New Session #${num}`;
-    setState((prev) => ({
-      ...prev,
-      sessions: [{ id, title }, ...prev.sessions],
-      messagesBySession: {
-        ...prev.messagesBySession,
-        [id]: {
-          group: [
-            {
-              sender: '@Lead',
-              role: 'agent',
-              text: `Sesi baru "${title}" dimulai. Apa fokus kita sekarang?`,
-            },
-          ],
-        },
-      },
-      activeSessionId: id,
-      activeChannel: 'group',
-      currentPage: 'workspace',
-    }));
-    addActivityLog(`[Session] Created "${title}"`);
-    showToast(`Dibuat: ${title}`);
-    setOpenDrawer('none');
+    const id = await createNewSession(title);
+    if (id) {
+      setState((prev) => ({ ...prev, currentPage: 'workspace' }));
+      showToast(`Dibuat: ${title}`);
+      setOpenDrawer('none');
+    }
   };
 
   return (
@@ -137,10 +137,10 @@ export function AppShell() {
             )}
 
             <span
-              className="tag tag--soft hide-mobile"
-              title="Data simulasi client-side sebelum terhubung ke backend FastAPI"
+              className={`tag ${!readOnly ? 'tag--mint' : 'tag--coral'} hide-mobile`}
+              title="Status koneksi realtime ke vm-hermes bridge"
             >
-              Demo
+              {!bridgeReachable ? 'Offline' : !gatewayUp ? 'Degraded' : 'Live'}
             </span>
           </div>
         </div>
@@ -195,6 +195,56 @@ export function AppShell() {
           </button>
         </div>
       </header>
+
+      {/* StatusBanner (D-05) */}
+      {!bridgeReachable && (
+        <div
+          role="alert"
+          style={{
+            background: '#fee2e2',
+            color: '#991b1b',
+            padding: '8px 18px',
+            fontSize: '0.84rem',
+            fontWeight: 600,
+            textAlign: 'center',
+            borderBottom: '1px solid rgba(153,27,27,0.18)',
+          }}
+        >
+          Bridge tidak terjangkau — semua tombol tulis dinonaktifkan (mode read-only).
+        </div>
+      )}
+      {bridgeReachable && !gatewayUp && (
+        <div
+          role="alert"
+          style={{
+            background: '#fef3c7',
+            color: '#92400e',
+            padding: '8px 18px',
+            fontSize: '0.84rem',
+            fontWeight: 600,
+            textAlign: 'center',
+            borderBottom: '1px solid rgba(146,64,14,0.18)',
+          }}
+        >
+          Gateway down — chat dan tombol tulis dinonaktifkan; halaman baca tetap berjalan.
+        </div>
+      )}
+      {bridgeReachable && gatewayUp && !syncthingUp && state.currentPage === 'memory' && (
+        <div
+          role="alert"
+          style={{
+            background: '#fef3c7',
+            color: '#92400e',
+            padding: '8px 18px',
+            fontSize: '0.84rem',
+            fontWeight: 600,
+            textAlign: 'center',
+            borderBottom: '1px solid rgba(146,64,14,0.18)',
+          }}
+        >
+          Syncthing down — editor vault dalam mode read-only.
+        </div>
+      )}
 
       {/* Main Viewport */}
       <div className="app-viewport">
@@ -264,6 +314,7 @@ export function AppShell() {
               <button
                 type="button"
                 className="soft-btn soft-btn--ink soft-btn--block"
+                disabled={readOnly}
                 onClick={handleCreateSession}
               >
                 <Plus size={15} strokeWidth={2.2} />
@@ -302,6 +353,12 @@ export function AppShell() {
           {state.currentPage === 'system' && <SystemPage />}
         </main>
       </div>
+
+      <ConfirmModal
+        action={pendingAction}
+        onClose={closeConfirmModal}
+        onResolved={onConfirmResolved}
+      />
 
       {/* Toast Notifications */}
       <div className="toast-container" aria-live="polite">

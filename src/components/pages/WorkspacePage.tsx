@@ -5,6 +5,7 @@ import { PanelLeft, Send, X, MessageSquare, Trash2 } from 'lucide-react';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import type { Employee, ChatMessage } from '@/types/hermes';
 import { AgentAvatar } from '@/components/ui/Primitives';
+import { confirmAction, rejectAction } from '@/lib/apiClient';
 
 const HALLWAY_HUB = { x: 320, y: 290 };
 
@@ -89,7 +90,8 @@ function StudioDesk({ x, y, screenColor = '#0ea5e9' }: { x: number; y: number; s
 }
 
 export function WorkspacePage() {
-  const { state, setState, addActivityLog, motionMapRef } = useWorkspace();
+  const { state, setState, addActivityLog, showToast, motionMapRef, readOnly, createNewSession } = useWorkspace();
+  const [streaming, setStreaming] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const svgRef = useRef<SVGSVGElement | null>(null);
   const chatMessagesRef = useRef<HTMLDivElement | null>(null);
@@ -275,55 +277,225 @@ export function WorkspacePage() {
     );
   };
 
-  const handleChatSubmit = (e: React.FormEvent) => {
+  const handleResolveInlineAction = async (
+    sessId: string,
+    chan: string,
+    msgId: string,
+    actionId: string,
+    decision: 'approve' | 'reject'
+  ) => {
+    try {
+      if (decision === 'approve') await confirmAction(actionId);
+      else await rejectAction(actionId);
+      setState((prev) => {
+        const bucket = prev.messagesBySession[sessId] || {};
+        const list = bucket[chan] || [];
+        return {
+          ...prev,
+          messagesBySession: {
+            ...prev.messagesBySession,
+            [sessId]: {
+              ...bucket,
+              [chan]: list.map((m) =>
+                m.id === msgId && m.pendingAction
+                  ? {
+                      ...m,
+                      pendingAction: {
+                        ...m.pendingAction,
+                        resolved: decision === 'approve' ? 'approved' : 'rejected',
+                      },
+                    }
+                  : m
+              ),
+            },
+          },
+        };
+      });
+      showToast(decision === 'approve' ? 'Aksi disetujui' : 'Aksi ditolak');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Gagal memproses konfirmasi');
+    }
+  };
+
+  const handleChatSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = chatInput.trim();
-    if (!text) return;
+    if (!text || streaming || readOnly) return;
 
-    const responder =
-      state.activeChannel === 'group'
-        ? state.employees[0]
-        : state.employees.find((emp) => emp.id === state.activeChannel) || state.employees[0];
-
-    const replyText = `[${state.mode} / ${responder.model}] Diterima: "${text}". Sedang memproses sesuai SOUL prompt ${responder.handle}.`;
-
-    if (responder.room === 'Lounge / Rest Area') {
-      const workRoom =
-        responder.id === 'lead'
-          ? 'Command Room'
-          : responder.id === 'ops'
-            ? 'Ops & Server Room'
-            : 'Dev Workspace';
-      commandAgentWalkToRoom(responder, workRoom);
+    const chan = state.activeChannel;
+    if (chan !== 'group') {
+      const targetEmp = state.employees.find((emp) => emp.id === chan);
+      if (targetEmp && (!targetEmp.dmAllowed || !targetEmp.invokedBy.includes('user'))) {
+        showToast(`Agent ${targetEmp.name} tidak menerima DM langsung`);
+        return;
+      }
     }
 
-    setState((prev) => {
-      const sessBucket = prev.messagesBySession[prev.activeSessionId] || {};
-      const existing = sessBucket[prev.activeChannel] || [];
-      return {
-        ...prev,
-        headerTokens: prev.headerTokens + 120,
-        employees: prev.employees.map((emp) =>
-          emp.id === responder.id
-            ? { ...emp, currentActivity: `Memproses pesan: "${text.slice(0, 60)}"` }
-            : emp
-        ),
-        messagesBySession: {
-          ...prev.messagesBySession,
-          [prev.activeSessionId]: {
-            ...sessBucket,
-            [prev.activeChannel]: [
-              ...existing,
-              { sender: 'You', role: 'user', text },
-              { sender: responder.handle, role: 'agent', text: replyText },
-            ],
-          },
-        },
-      };
-    });
+    let sid = state.activeSessionId;
+    if (!sid) {
+      const created = await createNewSession(
+        chan === 'group' ? 'Main Group' : `DM ${channelTitle}`
+      );
+      if (!created) return;
+      sid = created;
+    }
 
-    addActivityLog(`[Chat -> ${responder.handle}] "${text.slice(0, 42)}" (+120 tok)`);
     setChatInput('');
+    setStreaming(true);
+
+    const userMsgId = `u-${Date.now()}`;
+    const assistantMsgId = `a-${Date.now()}`;
+
+    const appendMsg = (msg: ChatMessage) => {
+      setState((prev) => {
+        const bucket = prev.messagesBySession[sid] || {};
+        const list = bucket[chan] || [];
+        return {
+          ...prev,
+          messagesBySession: {
+            ...prev.messagesBySession,
+            [sid]: { ...bucket, [chan]: [...list, msg] },
+          },
+        };
+      });
+    };
+
+    appendMsg({ id: userMsgId, sender: 'You', role: 'user', text });
+
+    const endpoint =
+      chan === 'group' ? '/api/chat/group' : `/api/chat/dm/${encodeURIComponent(chan)}`;
+
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session_id: sid,
+          message: text,
+          mode: state.mode.toLowerCase(),
+        }),
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        appendMsg({
+          id: `err-${Date.now()}`,
+          sender: 'System',
+          role: 'system',
+          kind: 'error',
+          text: errData?.error?.message || `HTTP ${res.status}`,
+        });
+        return;
+      }
+
+      const reader = res.body?.getReader();
+      if (!reader) return;
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let currentEvent = 'message';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+
+        for (const rawLine of lines) {
+          const line = rawLine.trimEnd();
+          if (line.startsWith('event:')) {
+            currentEvent = line.slice(6).trim();
+          } else if (line.startsWith('data:')) {
+            const payloadStr = line.slice(5).trim();
+            if (!payloadStr) continue;
+            let data: any;
+            try {
+              data = JSON.parse(payloadStr);
+            } catch {
+              continue;
+            }
+
+            if (currentEvent === 'delegation') {
+              const target = state.employees.find((em) => em.id === data.to_agent_id);
+              if (target && target.room === 'Lounge / Rest Area') {
+                const workRoom = target.isLead
+                  ? 'Command Room'
+                  : target.id.includes('aslab') || target.id.includes('automasi')
+                    ? 'Ops & Server Room'
+                    : 'Dev Workspace';
+                commandAgentWalkToRoom(target, workRoom);
+              }
+              appendMsg({
+                id: `del-${Date.now()}`,
+                sender: 'Router',
+                role: 'system',
+                kind: 'delegation',
+                text: `Delegasi: ${data.from_agent_id} → ${target?.handle || data.to_agent_id}`,
+              });
+            } else if (currentEvent === 'message') {
+              const emp = state.employees.find((em) => em.id === data.agent_id);
+              const senderLabel = emp?.handle || data.agent_id || '@Lead';
+              const delta = String(data.text_delta || '');
+              setState((prev) => {
+                const bucket = prev.messagesBySession[sid] || {};
+                const list = bucket[chan] || [];
+                const exists = list.some((m) => m.id === assistantMsgId);
+                const nextList = exists
+                  ? list.map((m) =>
+                      m.id === assistantMsgId ? { ...m, text: m.text + delta } : m
+                    )
+                  : [...list, { id: assistantMsgId, sender: senderLabel, role: 'agent' as const, text: delta }];
+                return {
+                  ...prev,
+                  messagesBySession: {
+                    ...prev.messagesBySession,
+                    [sid]: { ...bucket, [chan]: nextList },
+                  },
+                };
+              });
+            } else if (currentEvent === 'pending_action') {
+              appendMsg({
+                id: `pa-${data.action_id}`,
+                sender: 'Confirmation Gate',
+                role: 'system',
+                kind: 'pending_action',
+                text: data.summary || 'Menunggu konfirmasi',
+                pendingAction: {
+                  actionId: data.action_id,
+                  kind: data.kind,
+                  summary: data.summary,
+                  expiresAt: data.expires_at,
+                },
+              });
+            } else if (currentEvent === 'error') {
+              appendMsg({
+                id: `err-${Date.now()}`,
+                sender: 'System',
+                role: 'system',
+                kind: 'error',
+                text: data.message || 'Gateway error',
+              });
+            } else if (currentEvent === 'done' && data.usage) {
+              const added =
+                Number(data.usage.input_tokens || 0) + Number(data.usage.output_tokens || 0);
+              if (added > 0) {
+                setState((prev) => ({ ...prev, headerTokens: prev.headerTokens + added }));
+              }
+            }
+          }
+        }
+      }
+    } catch (err: unknown) {
+      appendMsg({
+        id: `err-${Date.now()}`,
+        sender: 'System',
+        role: 'system',
+        kind: 'error',
+        text: err instanceof Error ? err.message : 'Stream gagal',
+      });
+    } finally {
+      setStreaming(false);
+    }
   };
 
   return (
@@ -438,7 +610,7 @@ export function WorkspacePage() {
 
                 {/* Stick-Figure Agents */}
                 {state.employees.map((emp) => {
-                  const m = motionMapRef.current[emp.id];
+                  const m = motionMapRef.current[emp.id] || { x: 320, y: 290, currentRoom: emp.room, path: [], walkPhase: 0, isWalking: false };
                   const isSelected = state.selectedOfficeAgentId === emp.id;
                   const accent = emp.accentColor || '#0ea5e9';
                   return (
@@ -673,22 +845,28 @@ export function WorkspacePage() {
               </span>
             </button>
 
-            {state.employees.map((emp) => (
-              <button
-                key={emp.id}
-                type="button"
-                className={`channel-btn ${state.activeChannel === emp.id ? 'is-active' : ''}`}
-                onClick={() => setState((prev) => ({ ...prev, activeChannel: emp.id }))}
-              >
-                <AgentAvatar employee={emp} size="sm" />
-                <span className="channel-meta">
-                  <span className="channel-name">{emp.name}</span>
-                  <span className="channel-role">
-                    {emp.handle} ({emp.role})
+            {state.employees.map((emp) => {
+              const canDm = emp.dmAllowed && emp.invokedBy.includes('user');
+              return (
+                <button
+                  key={emp.id}
+                  type="button"
+                  disabled={!canDm}
+                  title={canDm ? `DM ${emp.name}` : `${emp.name} tidak bisa di-DM langsung`}
+                  className={`channel-btn ${state.activeChannel === emp.id ? 'is-active' : ''}`}
+                  style={!canDm ? { opacity: 0.5, cursor: 'not-allowed' } : undefined}
+                  onClick={() => canDm && setState((prev) => ({ ...prev, activeChannel: emp.id }))}
+                >
+                  <AgentAvatar employee={emp} size="sm" />
+                  <span className="channel-meta">
+                    <span className="channel-name">{emp.name}</span>
+                    <span className="channel-role">
+                      {emp.handle} · {canDm ? emp.role : 'No DM'}
+                    </span>
                   </span>
-                </span>
-              </button>
-            ))}
+                </button>
+              );
+            })}
           </div>
 
           {/* Fluid Chat Thread */}
@@ -700,10 +878,59 @@ export function WorkspacePage() {
                 </div>
               ) : (
                 messages.map((m, idx) => {
+                  if (m.kind === 'delegation') {
+                    return (
+                      <div key={m.id || idx} style={{ display: 'flex', justifyContent: 'center' }}>
+                        <span className="tag tag--sky">{m.text}</span>
+                      </div>
+                    );
+                  }
+                  if (m.kind === 'pending_action' && m.pendingAction) {
+                    const pa = m.pendingAction;
+                    return (
+                      <div
+                        key={m.id || idx}
+                        className="soft-stat-card"
+                        style={{ border: '1px solid var(--coral)', padding: 12 }}
+                      >
+                        <div className="flex-between" style={{ marginBottom: 4 }}>
+                          <strong className="text-xs">Konfirmasi ({pa.kind})</strong>
+                          {pa.resolved && (
+                            <span className={`tag ${pa.resolved === 'approved' ? 'tag--mint' : 'tag--coral'}`}>
+                              {pa.resolved}
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-sm" style={{ marginBottom: 8 }}>{pa.summary}</div>
+                        {!pa.resolved && (
+                          <div className="flex-row" style={{ gap: 8 }}>
+                            <button
+                              type="button"
+                              className="soft-btn soft-btn--sm soft-btn--ink"
+                              onClick={() =>
+                                handleResolveInlineAction(state.activeSessionId, state.activeChannel, m.id || String(idx), pa.actionId, 'approve')
+                              }
+                            >
+                              Setujui
+                            </button>
+                            <button
+                              type="button"
+                              className="soft-btn soft-btn--sm soft-btn--coral"
+                              onClick={() =>
+                                handleResolveInlineAction(state.activeSessionId, state.activeChannel, m.id || String(idx), pa.actionId, 'reject')
+                              }
+                            >
+                              Tolak
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
                   const senderEmp = m.role === 'agent' ? findEmployeeBySender(m.sender) : null;
                   return (
                     <div
-                      key={idx}
+                      key={m.id || idx}
                       className={`chat-row chat-row--${m.role === 'user' ? 'user' : 'agent'}`}
                     >
                       {m.role === 'user' ? (
@@ -712,16 +939,17 @@ export function WorkspacePage() {
                         <AgentAvatar
                           employee={senderEmp}
                           initials={m.sender.replace(/^@/, '').slice(0, 2).toUpperCase()}
-                          accentColor={senderEmp?.accentColor || '#0ea5e9'}
+                          accentColor={m.kind === 'error' ? '#ef4444' : senderEmp?.accentColor || '#0ea5e9'}
                           size="sm"
                           title={m.sender}
                         />
                       )}
                       <div
                         className={`chat-bubble chat-bubble--${m.role === 'user' ? 'user' : 'agent'}`}
+                        style={m.kind === 'error' ? { borderColor: 'var(--coral)', color: 'var(--coral)' } : undefined}
                       >
                         <div className="chat-sender">{m.sender}</div>
-                        <div>{m.text}</div>
+                        <div style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
                       </div>
                     </div>
                   );
@@ -734,12 +962,13 @@ export function WorkspacePage() {
                 <input
                   type="text"
                   className="chat-capsule-input"
-                  placeholder={`Kirim pesan ke ${channelTitle}...`}
+                  disabled={readOnly || streaming}
+                  placeholder={readOnly ? 'Mode read-only (gateway/bridge down)' : `Kirim pesan ke ${channelTitle}...`}
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
                   autoComplete="off"
                 />
-                <button type="submit" className="chat-capsule-send">
+                <button type="submit" className="chat-capsule-send" disabled={readOnly || streaming}>
                   <span>Kirim</span>
                   <Send size={14} strokeWidth={2.2} />
                 </button>

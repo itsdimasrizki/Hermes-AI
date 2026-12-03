@@ -1,336 +1,129 @@
 'use client';
 
-import React, { createContext, useContext, useState, useCallback, useRef } from 'react';
-import type { HermesState, ToastItem, AgentMotion, PageKey } from '@/types/hermes';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
+import type {
+  HermesState,
+  ToastItem,
+  AgentMotion,
+  PageKey,
+  Employee,
+  VaultNote,
+  RateLimitItem,
+  TokenBurnRow,
+} from '@/types/hermes';
+import { apiRequest, PendingActionInfo } from '@/lib/apiClient';
 
-export const AGENT_ACCENTS = ['#0ea5e9', '#ff6b4a', '#12b886', '#eab308', '#8b5cf6'];
+export const AGENT_ACCENTS = ['#0ea5e9', '#ff6b4a', '#12b886', '#eab308', '#8b5cf6', '#ec4899', '#06b6d4', '#ef4444'];
 
-/**
- * Synthetic client-side demonstration seed data until FastAPI + vm-hermes backend is wired.
- */
-export const IS_SYNTHETIC_DEMO_DATA = true;
+export const IS_SYNTHETIC_DEMO_DATA = false;
+
+function defaultRoomForAgent(id: string, isLead: boolean, state: 'working' | 'resting'): string {
+  if (state === 'resting') return 'Lounge / Rest Area';
+  if (isLead || id.includes('lead')) return 'Command Room';
+  if (id.includes('automasi') || id.includes('aslab') || id.includes('ops')) return 'Ops & Server Room';
+  return 'Dev Workspace';
+}
+
+function mapApiAgentToEmployee(raw: any, index: number, prev?: Employee): Employee {
+  const id = String(raw.id || `agent-${index}`);
+  const isLead = Boolean(raw.is_lead);
+  const handle = String(raw.handle || `@${String(raw.name || id).split(/\s+/)[0]}`);
+  const shortName = handle.replace(/^@/, '') || String(raw.name || id).slice(0, 10);
+  const allowedTools: string[] = Array.isArray(raw.allowed_tools) ? raw.allowed_tools : [];
+  const status = prev?.status || 'Resting';
+  const room = prev?.room || defaultRoomForAgent(id, isLead, status === 'Working' ? 'working' : 'resting');
+
+  return {
+    id,
+    isLead,
+    shortName,
+    name: String(raw.name || id),
+    handle,
+    role: String(raw.role || 'Agent'),
+    model: String(raw.model || 'default'),
+    thinking: Boolean(raw.thinking_mode),
+    characterAsset: prev?.characterAsset || 'stick-default',
+    accentColor: String(raw.badge_color || AGENT_ACCENTS[index % AGENT_ACCENTS.length]),
+    soulPrompt: String(raw.persona_prompt || ''),
+    tools: {
+      terminal: allowedTools.includes('terminal') || allowedTools.includes('cron_run') || allowedTools.includes('run_job'),
+      read_file: allowedTools.includes('read_file') || allowedTools.includes('obsidian_read'),
+      playwright: allowedTools.includes('playwright'),
+    },
+    allowedTools,
+    allowedMcps: Array.isArray(raw.allowed_mcps) ? raw.allowed_mcps : [],
+    routingKeywords: Array.isArray(raw.routing_keywords) ? raw.routing_keywords : [],
+    invokedBy: Array.isArray(raw.invoked_by) ? raw.invoked_by : ['lead', 'user'],
+    dmAllowed: raw.dm_allowed !== false,
+    status,
+    room,
+    currentActivity: prev?.currentActivity || 'Siap menerima instruksi.',
+    avatarUrl: '',
+  };
+}
 
 const INITIAL_STATE: HermesState = {
   currentPage: 'workspace',
   mode: 'Fast',
-  headerTokens: 4200,
-  vpsStatus: 'OK',
+  headerTokens: 0,
+  vpsStatus: 'Connecting',
 
-  activeSessionId: 'session-group-all',
+  activeSessionId: '',
   activeChannel: 'group',
   chatSidebarOpen: false,
   selectedOfficeAgentId: null,
 
-  sessions: [
-    { id: 'session-group-all', title: 'Group All Teams' },
-    { id: 'session-debug-yaml', title: 'Debug config.yaml' },
-    { id: 'session-daily-obsidian', title: 'Daily Obsidian' },
-    { id: 'session-test-attendance', title: 'Test Attendance' },
-  ],
-
-  messagesBySession: {
-    'session-group-all': {
-      group: [
-        {
-          sender: 'You',
-          role: 'user',
-          text: 'Status terbaru workspace dan sinkronisasi Obsidian hari ini?',
-        },
-        {
-          sender: '@Lead',
-          role: 'agent',
-          text: 'Semua layanan systemd aktif. @Dev baru saja menyelesaikan debug config.yaml.',
-        },
-        {
-          sender: 'You',
-          role: 'user',
-          text: 'Oke, pastikan mode hemat token tetap aktif ya.',
-        },
-        {
-          sender: '@Dev',
-          role: 'agent',
-          text: 'Siap! Mode lazy: true sudah aktif di MCP dan deepseek-flash siap dipakai.',
-        },
-      ],
-      lead: [
-        {
-          sender: '@Lead',
-          role: 'agent',
-          text: 'Halo! Saya Lead Coordinator. Ada tugas yang perlu dibagi ke tim?',
-        },
-      ],
-      dev: [
-        {
-          sender: '@Dev',
-          role: 'agent',
-          text: 'Siap coding. Kirim error log atau repo yang ingin dicek.',
-        },
-      ],
-      ops: [
-        {
-          sender: '@Ops',
-          role: 'agent',
-          text: 'Obsidian vault & Syncthing terpantau normal. Backup terakhir 10:15 WIB.',
-        },
-      ],
-    },
-    'session-debug-yaml': {
-      group: [
-        { sender: 'You', role: 'user', text: 'Cek error indentation di config.yaml.' },
-        {
-          sender: '@Dev',
-          role: 'agent',
-          text: 'Ditemukan tab di baris 14. Sudah diganti 2 spasi dan set lazy: true.',
-        },
-      ],
-    },
-    'session-daily-obsidian': {
-      group: [
-        {
-          sender: '@Ops',
-          role: 'agent',
-          text: 'Daily Distillation 2026-12-02.md sudah disinkronkan ke vm-hermes.',
-        },
-      ],
-    },
-    'session-test-attendance': {
-      group: [
-        {
-          sender: '@Ops',
-          role: 'agent',
-          text: 'Moodle Bot: Presensi otomatis matkul Jaringan Komputer pukul 09:00 WIB berhasil.',
-        },
-      ],
-    },
-  },
-
-  activityLog: [
-    { time: '16:35:12', text: '[System] hermes-gateway.service heartbeat OK' },
-    { time: '16:32:04', text: '[@Dev] Updated config.yaml -> lazy: true' },
-    { time: '16:28:40', text: '[@Ops] Syncthing synced 01-Daily/2026-12-02.md to vm-hermes' },
-    { time: '16:20:15', text: '[@Lead] Delegated token optimization check to @Dev' },
-  ],
+  sessions: [],
+  messagesBySession: {},
+  activityLog: [],
 
   selectedEmployeeId: null,
   rosterViewMode: 'card',
-  employees: [
-    {
-      id: 'lead',
-      shortName: 'Lead',
-      name: 'Lead Coordinator',
-      handle: '@Lead',
-      role: 'Coordinator',
-      model: 'deepseek-reasoner',
-      thinking: true,
-      characterAsset: 'stick-default',
-      accentColor: '#0ea5e9',
-      soulPrompt: 'Koordinasikan tugas antar agen secara ringkas dan terstruktur...',
-      tools: { terminal: false, read_file: true, playwright: false },
-      status: 'Working',
-      room: 'Command Room',
-      currentActivity: 'Menyusun pembagian task tim dan memantau heartbeat gateway.',
-      avatarUrl: '',
-    },
-    {
-      id: 'dev',
-      shortName: 'Dev',
-      name: 'Dev Engineer',
-      handle: '@Dev',
-      role: 'Code & Git',
-      model: 'deepseek-flash',
-      thinking: true,
-      characterAsset: 'stick-default',
-      accentColor: '#ff6b4a',
-      soulPrompt: 'Jawab langsung ke kode...',
-      tools: { terminal: true, read_file: true, playwright: false },
-      status: 'Working',
-      room: 'Dev Workspace',
-      currentActivity: 'Debugging config.yaml dan mengoptimalkan mode lazy: true.',
-      avatarUrl: '',
-    },
-    {
-      id: 'ops',
-      shortName: 'Ops',
-      name: 'Ops Specialist',
-      handle: '@Ops',
-      role: 'Obsidian',
-      model: 'deepseek-flash',
-      thinking: false,
-      characterAsset: 'stick-default',
-      accentColor: '#12b886',
-      soulPrompt: 'Kelola vault Obsidian, catatan harian, dan automasi backup...',
-      tools: { terminal: true, read_file: true, playwright: true },
-      status: 'Syncing',
-      room: 'Ops & Server Room',
-      currentActivity: 'Menyinkronkan 01-Daily/2026-12-02.md via Syncthing ke vm-hermes.',
-      avatarUrl: '',
-    },
-  ],
-
-  skills: [
-    { id: 'caveman', name: 'caveman', enabled: true },
-    { id: 'obsidian-distill', name: 'obsidian-distill', enabled: true },
-    { id: 'sanity-cms', name: 'sanity-cms', enabled: false },
-  ],
+  employees: [],
+  skills: [],
 
   memoryTab: 'tree',
   memoryViewMode: 'preview',
   memorySearch: '',
-  activeNotePath: '01-Daily/2026-12-02.md',
+  activeNotePath: '',
   expandedFolders: {
-    'obsidian-vault': true,
-    '00-Inbox': false,
+    '00-Inbox': true,
     '01-Daily': true,
-    '02-Projects': false,
-    '03-Knowledge': false,
+    '02-Projects': true,
+    '03-Knowledge': true,
   },
-  vaultNotes: {
-    '00-Inbox/quick-capture.md': {
-      folder: '00-Inbox',
-      name: 'quick-capture.md',
-      lastSynced: '15 mins ago',
-      content: `# Quick Capture\n\n- Ide integrasi webhook Telegram untuk notifikasi rate limit.\n- Review struktur template web Hermes Workspace.`,
-    },
-    '01-Daily/2026-12-02.md': {
-      folder: '01-Daily',
-      name: '2026-12-02.md',
-      date: '2026-12-02',
-      lastSynced: '2 mins ago',
-      content: `# Daily Distillation - Wednesday, Dec 2, 2026
-Synced via Syncthing to vm-hermes
-
-## AI Agent Logs & Workspace Updates
-- Berhasil debug error di config.yaml dan atur mode "lazy: true".
-- Tim @Dev dan @Lead berhasil bypass chat hemat token.
-- Moodle Bot: Selesai presensi otomatis matkul Jaringan Komputer Pukul 09:00 WIB.
-
-## Obsidian Progress
-- Backup selesai jam 10:15 WIB ke ~/obsidian-vault/.
-- Mengatur blueprint web custom dengan Next.js dan FastAPI.`,
-    },
-    '01-Daily/2026-12-01.md': {
-      folder: '01-Daily',
-      name: '2026-12-01.md',
-      date: '2026-12-01',
-      lastSynced: '1 day ago',
-      content: `# Daily Distillation - Tuesday, Dec 1, 2026
-Synced via Syncthing to vm-hermes
-
-## AI Agent Logs & Workspace Updates
-- Setup awal MCP GitHub dengan mode stdio lazy.
-- Evaluasi biaya token harian DeepSeek-Flash.`,
-    },
-    '01-Daily/2026-11-30.md': {
-      folder: '01-Daily',
-      name: '2026-11-30.md',
-      date: '2026-11-30',
-      lastSynced: '2 days ago',
-      content: `# Daily Distillation - Monday, Nov 30, 2026
-Synced via Syncthing to vm-hermes
-
-## Summary
-- Inisialisasi repositori Hermes-AI dan struktur wireframe UI.`,
-    },
-    '02-Projects/hermes-workspace.md': {
-      folder: '02-Projects',
-      name: 'hermes-workspace.md',
-      lastSynced: '1 hour ago',
-      content: `# Project: Hermes Workspace\n\n## Modules\n- Virtual Office 2D & Chat Hub\n- Employee Studio & Skill Manager\n- Memory Explorer (Obsidian Vault)\n- API & Usage Analytics\n- System & MCP Control`,
-    },
-    '03-Knowledge/mcp-lazy-mode.md': {
-      folder: '03-Knowledge',
-      name: 'mcp-lazy-mode.md',
-      lastSynced: '3 hours ago',
-      content: `# MCP Auto Lazy Mode\n\nMengaktifkan \`lazy: true\` menjaga konsumsi RAM MCP tetap 0 MB saat idle pada VPS 836 MB.`,
-    },
-  },
+  vaultNotes: {},
+  vaultGraph: { nodes: [], links: [] },
 
   apiUsage: {
-    deepseekBalance: 4.21,
-    deepseekCap: 5.0,
-    openrouterBalance: 12.45,
-    extraCreditIdr: 20000,
-    rateLimits: [
-      {
-        id: 'ds-qwen',
-        label: 'DeepSeek API (Qwen-3B/7B)',
-        metric: 'RPM: 940 / 1000',
-        percent: 94,
-        noLimit: false,
-        colorClass: 'progress-fill--striped-blue',
-      },
-      {
-        id: 'ds-flash',
-        label: 'DeepSeek API (DeepSeek-Flash)',
-        metric: 'TPM: 140K / 150K',
-        percent: 93,
-        noLimit: false,
-        colorClass: 'progress-fill--orange',
-      },
-      {
-        id: 'or-claude',
-        label: 'OpenRouter API (Haiku/Sonnet)',
-        metric: 'RPM: 50 / 50',
-        percent: 0,
-        noLimit: true,
-        colorClass: 'progress-fill--pink',
-      },
-    ],
-    tokenBurn: [
-      { handle: '@Dev', percent: 62, tokens: 124500, colorClass: 'progress-fill--orange' },
-      { handle: '@Lead', percent: 39, tokens: 78200, colorClass: 'progress-fill--striped-blue' },
-      { handle: '@Ops', percent: 12, tokens: 24100, colorClass: 'progress-fill--pink' },
-    ],
-    estimatedCostUsd: 0.13,
-    envKeys: [
-      { key: 'DEEPSEEK_API_KEY', value: 'sk-9f8e7d6c5b4a3210987654325a2d', visible: false },
-      { key: 'OPENROUTER_API_KEY', value: 'sk-or-v1-1234567890abcdef8f4b', visible: false },
-      { key: 'TELEGRAM_BOT_TOKEN', value: '7412889900:AAF-sampletoken-df88', visible: false },
-    ],
+    date: '',
+    rateLimits: [],
+    tokenBurn: [],
+    estimatedCostUsd: 0,
+    envKeys: [],
   },
 
   system: {
-    mcpIntegrations: [
-      {
-        id: 'sanity',
-        name: 'Sanity CMS',
-        transport: 'Remote HTTP',
-        status: 'Connected',
-        enabled: true,
-        actionLabel: 'Re-Auth',
-      },
-      {
-        id: 'github',
-        name: 'GitHub MCP',
-        transport: 'Stdio - lazy: true',
-        status: 'Idle (0 MB RAM)',
-        enabled: true,
-        actionLabel: 'Config',
-      },
-      {
-        id: 'gworkspace',
-        name: 'Google Workspace',
-        transport: 'OAuth',
-        status: 'Token Expired',
-        enabled: false,
-        actionLabel: 'Login via Tunnel',
-      },
-    ],
+    mcpIntegrations: [],
     vps: {
       hostname: 'vm-hermes',
-      ramUsed: 580,
+      ramUsed: 0,
       ramTotal: 836,
-      swapUsed: 640,
+      swapUsed: 0,
       swapTotal: 4096,
-      diskUsed: 24.5,
-      diskTotal: 61.0,
+      diskUsed: 0,
+      diskTotal: 61,
     },
     services: [
-      { name: 'hermes-gateway.service', status: 'Active' },
-      { name: 'hermes-bridge.service', status: 'Active' },
-      { name: 'moodle-bot.service', status: 'Active' },
-      { name: 'syncthing.service', status: 'Active' },
+      { id: 'hermes-gateway', name: 'hermes-gateway.service', status: 'Checking' },
+      { id: 'hermes-bridge', name: 'hermes-bridge.service', status: 'Checking' },
+      { id: 'moodle-bot', name: 'moodle-bot.service', status: 'Checking' },
+      { id: 'syncthing', name: 'syncthing@wortellemez.service', status: 'Checking' },
+      { id: 'tailscaled', name: 'tailscaled.service', status: 'Checking' },
     ],
+    soulManual: '',
+    soulRoster: '',
+    configYaml: '',
   },
 };
 
@@ -340,8 +133,39 @@ export function formatTokenCount(count: number): string {
 }
 
 export function maskSecret(value: string): string {
-  if (!value || value.length <= 8) return '********';
-  return `${value.slice(0, 4)}${'*'.repeat(Math.max(8, value.length - 8))}${value.slice(-4)}`;
+  if (!value) return '(kosong)';
+  if (value.includes('...') || value.includes('*')) return value;
+  if (value.length <= 8) return '********';
+  return `${value.slice(0, 4)}****${value.slice(-4)}`;
+}
+
+function flattenTreeToNotes(items: any[], prevNotes: Record<string, VaultNote>): Record<string, VaultNote> {
+  const out: Record<string, VaultNote> = {};
+  const walk = (nodes: any[]) => {
+    for (const n of nodes || []) {
+      if (n.type === 'dir') {
+        walk(n.children || []);
+      } else if (n.type === 'file') {
+        const rel = String(n.path);
+        const parts = rel.split('/');
+        const folder = parts.length > 1 ? parts[0] : '00-Inbox';
+        const prev = prevNotes[rel];
+        const dateMatch = n.name.match(/^(\d{4}-\d{2}-\d{2})/);
+        out[rel] = {
+          folder,
+          name: n.name,
+          date: dateMatch ? dateMatch[1] : undefined,
+          lastSynced: n.mtime ? new Date(n.mtime * 1000).toLocaleString('id-ID') : 'synced',
+          content: prev?.loaded ? prev.content : '',
+          loaded: prev?.loaded || false,
+          etag: prev?.etag ?? null,
+          isSyncConflict: Boolean(n.is_sync_conflict),
+        };
+      }
+    }
+  };
+  walk(items);
+  return out;
 }
 
 interface WorkspaceContextValue {
@@ -352,6 +176,41 @@ interface WorkspaceContextValue {
   addActivityLog: (text: string) => void;
   navigateTo: (page: PageKey) => void;
   motionMapRef: React.MutableRefObject<Record<string, AgentMotion>>;
+
+  // Live telemetry & read-only flags (D-05)
+  bridgeReachable: boolean;
+  gatewayUp: boolean;
+  syncthingUp: boolean;
+  readOnly: boolean;
+  vaultReadOnly: boolean;
+
+  // ETags
+  etags: {
+    agents: string | null;
+    env: string | null;
+    mcp: string | null;
+    soul: string | null;
+    config: string | null;
+  };
+
+  // Global confirmation modal (D-03)
+  pendingAction: PendingActionInfo | null;
+  openConfirmModal: (action: PendingActionInfo, onDone?: () => void) => void;
+  closeConfirmModal: () => void;
+  onConfirmResolved: (res: { decision: 'approved' | 'rejected' }) => void;
+
+  // Live API loaders
+  refreshHealth: () => Promise<void>;
+  refreshAgents: () => Promise<void>;
+  refreshSessions: () => Promise<void>;
+  loadSessionHistory: (sessionId: string, channel?: string) => Promise<void>;
+  createNewSession: (title?: string) => Promise<string | null>;
+  refreshSkills: () => Promise<void>;
+  refreshMemory: () => Promise<void>;
+  openVaultFile: (relPath: string) => Promise<VaultNote | null>;
+  refreshUsage: (refresh?: number) => Promise<void>;
+  refreshMcp: () => Promise<void>;
+  refreshConfigFiles: () => Promise<void>;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -362,19 +221,37 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const toastIdRef = useRef(1);
   const motionMapRef = useRef<Record<string, AgentMotion>>({});
 
+  const [bridgeReachable, setBridgeReachable] = useState(true);
+  const [gatewayUp, setGatewayUp] = useState(true);
+  const [syncthingUp, setSyncthingUp] = useState(true);
+
+  const [etags, setEtags] = useState({
+    agents: null as string | null,
+    env: null as string | null,
+    mcp: null as string | null,
+    soul: null as string | null,
+    config: null as string | null,
+  });
+
+  const [pendingAction, setPendingAction] = useState<PendingActionInfo | null>(null);
+  const onConfirmDoneRef = useRef<(() => void) | null>(null);
+
+  const readOnly = !bridgeReachable || !gatewayUp;
+  const vaultReadOnly = readOnly || !syncthingUp;
+
   const showToast = useCallback((message: string) => {
     const id = toastIdRef.current++;
     setToasts((prev) => [...prev, { id, message }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 2600);
+    }, 3000);
   }, []);
 
   const addActivityLog = useCallback((text: string) => {
     const time = new Date().toTimeString().slice(0, 8);
     setState((prev) => ({
       ...prev,
-      activityLog: [{ time, text }, ...prev.activityLog].slice(0, 40),
+      activityLog: [{ time, text }, ...prev.activityLog].slice(0, 50),
     }));
   }, []);
 
@@ -382,9 +259,471 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({ ...prev, currentPage: page }));
   }, []);
 
+  const openConfirmModal = useCallback((action: PendingActionInfo, onDone?: () => void) => {
+    onConfirmDoneRef.current = onDone || null;
+    setPendingAction(action);
+  }, []);
+
+  const closeConfirmModal = useCallback(() => {
+    setPendingAction(null);
+    onConfirmDoneRef.current = null;
+  }, []);
+
+  const refreshHealth = useCallback(async () => {
+    try {
+      const res = await apiRequest<any>('/api/system/health');
+      const d = res.data;
+      const gwOk = d.gateway_link === 'ok';
+      const stOk = d.services?.syncthing === 'ok';
+      setBridgeReachable(true);
+      setGatewayUp(gwOk);
+      setSyncthingUp(stOk);
+
+      const svcMap: Array<{ id: string; name: string }> = [
+        { id: 'hermes-gateway', name: 'hermes-gateway.service' },
+        { id: 'hermes-bridge', name: 'hermes-bridge.service' },
+        { id: 'moodle-bot', name: 'moodle-bot.service' },
+        { id: 'syncthing', name: 'syncthing@wortellemez.service' },
+        { id: 'tailscaled', name: 'tailscaled.service' },
+      ];
+
+      setState((prev) => ({
+        ...prev,
+        vpsStatus: gwOk ? 'OK' : 'Degraded',
+        system: {
+          ...prev.system,
+          vps: {
+            hostname: 'vm-hermes',
+            ramUsed: Number(d.ram?.used_mb || 0),
+            ramTotal: Number(d.ram?.total_mb || 836),
+            swapUsed: Number(d.swap?.used_mb || 0),
+            swapTotal: Number(d.swap?.total_mb || 4096),
+            diskUsed: Number(d.disk?.used_gb || 0),
+            diskTotal: Number(d.disk?.total_gb || 61),
+          },
+          services: svcMap.map((s) => ({
+            id: s.id,
+            name: s.name,
+            status: d.services?.[s.id] === 'ok' ? 'Active' : 'Down',
+          })),
+        },
+      }));
+    } catch {
+      setBridgeReachable(false);
+      setGatewayUp(false);
+      setState((prev) => ({ ...prev, vpsStatus: 'Offline' }));
+    }
+  }, []);
+
+  const refreshAgents = useCallback(async () => {
+    try {
+      const res = await apiRequest<{ agents: any[] }>('/api/agents');
+      setEtags((e) => ({ ...e, agents: res.etag }));
+      setState((prev) => {
+        const prevMap = new Map(prev.employees.map((em) => [em.id, em]));
+        const employees = (res.data.agents || []).map((a, idx) =>
+          mapApiAgentToEmployee(a, idx, prevMap.get(a.id))
+        );
+        return { ...prev, employees };
+      });
+    } catch {
+      // ignore if offline
+    }
+  }, []);
+
+  const loadSessionHistory = useCallback(async (sessionId: string, channel = 'group') => {
+    if (!sessionId) return;
+    try {
+      const res = await apiRequest<{ messages: Array<{ role: string; agent_id?: string; content: string }> }>(
+        `/api/sessions/${encodeURIComponent(sessionId)}`
+      );
+      const mapped = (res.data.messages || []).map((m, idx) => ({
+        id: `hist-${idx}`,
+        sender: m.role === 'user' ? 'You' : m.agent_id || '@Lead',
+        role: (m.role === 'user' ? 'user' : 'agent') as 'user' | 'agent',
+        text: m.content,
+      }));
+      setState((prev) => ({
+        ...prev,
+        messagesBySession: {
+          ...prev.messagesBySession,
+          [sessionId]: {
+            ...(prev.messagesBySession[sessionId] || {}),
+            [channel]: mapped,
+          },
+        },
+      }));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const refreshSessions = useCallback(async () => {
+    try {
+      const res = await apiRequest<{ sessions: any[] }>('/api/sessions');
+      const list = (res.data.sessions || []).map((s) => ({
+        id: String(s.session_id),
+        title: String(s.title || s.session_id),
+        kind: s.kind,
+        agentId: s.agent_id,
+      }));
+      setState((prev) => ({
+        ...prev,
+        sessions: list,
+        activeSessionId: prev.activeSessionId || list[0]?.id || '',
+      }));
+      if (list[0]?.id) {
+        loadSessionHistory(list[0].id, 'group');
+      }
+    } catch {
+      // ignore
+    }
+  }, [loadSessionHistory]);
+
+  const createNewSession = useCallback(
+    async (title = 'New Session'): Promise<string | null> => {
+      if (readOnly) {
+        showToast('Mode read-only: tidak bisa membuat sesi baru');
+        return null;
+      }
+      try {
+        const res = await apiRequest<{ session_id: string; title: string }>('/api/sessions', {
+          method: 'POST',
+          body: { title, kind: 'group' },
+        });
+        const sid = res.data.session_id;
+        setState((prev) => ({
+          ...prev,
+          sessions: [{ id: sid, title: res.data.title, kind: 'group' }, ...prev.sessions],
+          activeSessionId: sid,
+          activeChannel: 'group',
+          messagesBySession: { ...prev.messagesBySession, [sid]: { group: [] } },
+        }));
+        return sid;
+      } catch (err: unknown) {
+        showToast(err instanceof Error ? err.message : 'Gagal membuat sesi');
+        return null;
+      }
+    },
+    [readOnly, showToast]
+  );
+
+  const refreshSkills = useCallback(async () => {
+    try {
+      const res = await apiRequest<{ skills: Array<{ slug: string; enabled: boolean }> }>('/api/skills');
+      setState((prev) => ({
+        ...prev,
+        skills: (res.data.skills || []).map((s) => ({
+          id: s.slug,
+          name: s.slug,
+          enabled: Boolean(s.enabled),
+        })),
+      }));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const openVaultFile = useCallback(async (relPath: string): Promise<VaultNote | null> => {
+    if (!relPath) return null;
+    try {
+      const res = await apiRequest<{ path: string; content: string }>(
+        `/api/memory/file?path=${encodeURIComponent(relPath)}`
+      );
+      const parts = res.data.path.split('/');
+      const folder = parts.length > 1 ? parts[0] : '00-Inbox';
+      const name = parts[parts.length - 1];
+      const note: VaultNote = {
+        folder,
+        name,
+        lastSynced: 'live',
+        content: res.data.content,
+        loaded: true,
+        etag: res.etag,
+        isSyncConflict: name.includes('.sync-conflict-'),
+      };
+      setState((prev) => ({
+        ...prev,
+        activeNotePath: res.data.path,
+        vaultNotes: {
+          ...prev.vaultNotes,
+          [res.data.path]: { ...(prev.vaultNotes[res.data.path] || {}), ...note },
+        },
+      }));
+      return note;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const refreshMemory = useCallback(async () => {
+    try {
+      const [treeRes, graphRes] = await Promise.all([
+        apiRequest<{ items: any[] }>('/api/memory?mode=tree'),
+        apiRequest<{ nodes: any[]; links: any[] }>('/api/memory?mode=graph'),
+      ]);
+      let firstPath = '';
+      setState((prev) => {
+        const notes = flattenTreeToNotes(treeRes.data.items || [], prev.vaultNotes);
+        const paths = Object.keys(notes);
+        const active = prev.activeNotePath && notes[prev.activeNotePath] ? prev.activeNotePath : paths[0] || '';
+        firstPath = active;
+        return {
+          ...prev,
+          vaultNotes: notes,
+          activeNotePath: active,
+          vaultGraph: {
+            nodes: graphRes.data.nodes || [],
+            links: graphRes.data.links || [],
+          },
+        };
+      });
+      if (firstPath) {
+        await openVaultFile(firstPath);
+      }
+    } catch {
+      // ignore
+    }
+  }, [openVaultFile]);
+
+  const refreshUsage = useCallback(async (refresh = 0) => {
+    try {
+      const [sumRes, envRes] = await Promise.all([
+        apiRequest<any>(`/api/usage/summary?refresh=${refresh}`),
+        apiRequest<{ keys: Array<{ key: string; masked_value: string; is_set: boolean }> }>('/api/usage/env'),
+      ]);
+      setEtags((e) => ({ ...e, env: envRes.etag }));
+
+      const totalsObj = sumRes.data.totals_by_agent || {};
+      const burnEntries = Object.entries(totalsObj) as Array<[string, any]>;
+      const maxTokens = Math.max(
+        1,
+        ...burnEntries.map(([, v]) => Number(v.input_tokens || 0) + Number(v.output_tokens || 0))
+      );
+      const colors = ['progress-fill--orange', 'progress-fill--striped-blue', 'progress-fill--pink'];
+      let totalCost = 0;
+      const tokenBurn: TokenBurnRow[] = burnEntries.map(([aid, v], idx) => {
+        const tok = Number(v.input_tokens || 0) + Number(v.output_tokens || 0);
+        const cost = Number(v.estimated_cost_usd || 0);
+        totalCost += cost;
+        return {
+          handle: aid,
+          tokens: tok,
+          costUsd: cost,
+          calls: Number(v.api_calls || 0),
+          percent: Math.round((tok / maxTokens) * 100),
+          colorClass: colors[idx % colors.length],
+        };
+      });
+
+      const rlObj = sumRes.data.rate_limit_snapshot || {};
+      const rateLimits: RateLimitItem[] = Object.entries(rlObj).map(([k, v], idx) => ({
+        id: k,
+        label: k,
+        metric: typeof v === 'object' ? JSON.stringify(v) : String(v),
+        percent: 50,
+        noLimit: false,
+        colorClass: colors[idx % colors.length],
+      }));
+
+      setState((prev) => ({
+        ...prev,
+        apiUsage: {
+          date: sumRes.data.date || '',
+          rateLimits,
+          tokenBurn,
+          estimatedCostUsd: totalCost,
+          envKeys: (envRes.data.keys || []).map((k) => ({
+            key: k.key,
+            maskedValue: k.masked_value,
+            isSet: Boolean(k.is_set),
+          })),
+        },
+      }));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const refreshMcp = useCallback(async () => {
+    try {
+      const res = await apiRequest<{ servers: any[] }>('/api/mcp');
+      setEtags((e) => ({ ...e, mcp: res.etag }));
+      setState((prev) => ({
+        ...prev,
+        system: {
+          ...prev.system,
+          mcpIntegrations: (res.data.servers || []).map((m) => ({
+            id: m.name,
+            name: m.name,
+            transport: m.transport === 'http' ? 'Remote HTTP' : `Stdio - lazy: ${m.lazy}`,
+            status: m.enabled ? (m.lazy ? `Lazy (idle ${m.idle_timeout_seconds}s)` : 'Connected') : 'Disabled',
+            enabled: Boolean(m.enabled),
+            lazy: Boolean(m.lazy),
+            idleTimeoutSeconds: Number(m.idle_timeout_seconds || 300),
+            actionLabel: m.transport === 'http' ? 'Re-Auth' : 'Config',
+          })),
+        },
+      }));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const refreshConfigFiles = useCallback(async () => {
+    try {
+      const [sRes, cRes] = await Promise.all([
+        apiRequest<{ manual: string; roster: string }>('/api/files/soul').catch(() => null),
+        apiRequest<{ content: string }>('/api/files/config').catch(() => null),
+      ]);
+      setEtags((e) => ({
+        ...e,
+        soul: sRes?.etag ?? e.soul,
+        config: cRes?.etag ?? e.config,
+      }));
+      setState((prev) => ({
+        ...prev,
+        system: {
+          ...prev.system,
+          soulManual: sRes ? sRes.data.manual : prev.system.soulManual,
+          soulRoster: sRes ? sRes.data.roster : prev.system.soulRoster,
+          configYaml: cRes ? cRes.data.content : prev.system.configYaml,
+        },
+      }));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const onConfirmResolved = useCallback(
+    ({ decision }: { decision: 'approved' | 'rejected' }) => {
+      showToast(decision === 'approved' ? 'Aksi disetujui & dijalankan' : 'Aksi ditolak');
+      const cb = onConfirmDoneRef.current;
+      onConfirmDoneRef.current = null;
+      if (cb) cb();
+      refreshHealth();
+      refreshMcp();
+      refreshUsage(0);
+      refreshConfigFiles();
+    },
+    [showToast, refreshHealth, refreshMcp, refreshUsage, refreshConfigFiles]
+  );
+
+  // Initial hydration + 5s health polling
+  useEffect(() => {
+    refreshHealth();
+    refreshAgents();
+    refreshSessions();
+    refreshSkills();
+    refreshMemory();
+    refreshUsage(0);
+    refreshMcp();
+    refreshConfigFiles();
+
+    const timer = setInterval(refreshHealth, 5000);
+    return () => clearInterval(timer);
+  }, [
+    refreshHealth,
+    refreshAgents,
+    refreshSessions,
+    refreshSkills,
+    refreshMemory,
+    refreshUsage,
+    refreshMcp,
+    refreshConfigFiles,
+  ]);
+
+  // Live SSE Office Stream (/api/office/stream)
+  useEffect(() => {
+    const es = new EventSource('/api/office/stream');
+
+    es.addEventListener('status', (ev) => {
+      try {
+        const data = JSON.parse((ev as MessageEvent).data);
+        const isWorking = data.state === 'working';
+        setState((prev) => ({
+          ...prev,
+          employees: prev.employees.map((emp) =>
+            emp.id === data.agent_id
+              ? {
+                  ...emp,
+                  status: isWorking ? 'Working' : 'Resting',
+                  room: defaultRoomForAgent(emp.id, emp.isLead, isWorking ? 'working' : 'resting'),
+                  currentActivity: data.bubble_text || (isWorking ? 'Memproses...' : 'Siap menerima instruksi.'),
+                }
+              : emp
+          ),
+        }));
+      } catch {
+        // ignore
+      }
+    });
+
+    es.addEventListener('log', (ev) => {
+      try {
+        const data = JSON.parse((ev as MessageEvent).data);
+        if (data.line) {
+          addActivityLog(`[${data.agent_id || 'system'}] ${data.line}`);
+        }
+      } catch {
+        // ignore
+      }
+    });
+
+    es.addEventListener('service', (ev) => {
+      try {
+        const data = JSON.parse((ev as MessageEvent).data);
+        if (data.name === 'hermes-gateway') setGatewayUp(data.state === 'ok');
+        if (data.name === 'syncthing') setSyncthingUp(data.state === 'ok');
+        setState((prev) => ({
+          ...prev,
+          system: {
+            ...prev.system,
+            services: prev.system.services.map((s) =>
+              s.id === data.name ? { ...s, status: data.state === 'ok' ? 'Active' : 'Down' } : s
+            ),
+          },
+        }));
+      } catch {
+        // ignore
+      }
+    });
+
+    return () => es.close();
+  }, [addActivityLog]);
+
   return (
     <WorkspaceContext.Provider
-      value={{ state, setState, toasts, showToast, addActivityLog, navigateTo, motionMapRef }}
+      value={{
+        state,
+        setState,
+        toasts,
+        showToast,
+        addActivityLog,
+        navigateTo,
+        motionMapRef,
+        bridgeReachable,
+        gatewayUp,
+        syncthingUp,
+        readOnly,
+        vaultReadOnly,
+        etags,
+        pendingAction,
+        openConfirmModal,
+        closeConfirmModal,
+        onConfirmResolved,
+        refreshHealth,
+        refreshAgents,
+        refreshSessions,
+        loadSessionHistory,
+        createNewSession,
+        refreshSkills,
+        refreshMemory,
+        openVaultFile,
+        refreshUsage,
+        refreshMcp,
+        refreshConfigFiles,
+      }}
     >
       {children}
     </WorkspaceContext.Provider>

@@ -1,106 +1,220 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Plus,
+  Settings,
+  KeyRound,
+  Link2,
+  Send,
   RefreshCw,
   RotateCcw,
   Trash2,
-  Link2,
-  Send,
-  Settings,
-  KeyRound,
+  FileCode2,
+  Save,
 } from 'lucide-react';
 import { useWorkspace } from '@/context/WorkspaceContext';
-import { Modal, Switch } from '@/components/ui/Primitives';
-
-function getMcpStatusStyle(status: string) {
-  const s = status.toLowerCase();
-  if (s.includes('connected')) return { dot: 'dot--mint', tag: 'tag--mint' };
-  if (s.includes('expired') || s.includes('error')) return { dot: 'dot--danger', tag: 'tag--danger' };
-  return { dot: 'dot--sky', tag: 'tag--sky' };
-}
+import { Switch, Modal } from '@/components/ui/Primitives';
+import { ConflictDialog } from '@/components/ConflictDialog';
+import { apiRequest, ETagConflictError } from '@/lib/apiClient';
 
 export function SystemPage() {
-  const { state, setState, showToast, addActivityLog } = useWorkspace();
+  const {
+    state,
+    showToast,
+    readOnly,
+    etags,
+    openConfirmModal,
+    refreshHealth,
+    refreshMcp,
+    refreshConfigFiles,
+  } = useWorkspace();
   const { system } = state;
 
   const [oauthUrl, setOauthUrl] = useState('');
   const [addMcpOpen, setAddMcpOpen] = useState(false);
   const [newMcpName, setNewMcpName] = useState('');
-  const [newMcpTransport, setNewMcpTransport] = useState('Stdio - lazy: true');
+  const [newMcpJson, setNewMcpJson] = useState(
+    '{\n  "command": "npx",\n  "args": ["-y", "@modelcontextprotocol/server-filesystem", "/home/wortellemez/obsidian-vault"],\n  "lazy": true,\n  "idle_timeout_seconds": 300\n}'
+  );
+  const [reauthNote, setReauthNote] = useState<string | null>(null);
 
-  const ramPct = Math.round((system.vps.ramUsed / system.vps.ramTotal) * 100);
-  const swapPct = Math.round((system.vps.swapUsed / system.vps.swapTotal) * 100);
-  const diskPct = Math.round((system.vps.diskUsed / system.vps.diskTotal) * 100);
+  const [soulDraft, setSoulDraft] = useState(system.soulManual);
+  const [configDraft, setConfigDraft] = useState(system.configYaml);
+  const [conflict, setConflict] = useState<{
+    target: 'soul' | 'config';
+    local: string;
+    latest: string;
+    latestEtag: string | null;
+  } | null>(null);
 
-  const handleOAuthSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    setSoulDraft(system.soulManual);
+  }, [system.soulManual]);
+
+  useEffect(() => {
+    setConfigDraft(system.configYaml);
+  }, [system.configYaml]);
+
+  const ramPct = Math.min(100, Math.round((system.vps.ramUsed / Math.max(1, system.vps.ramTotal)) * 100));
+  const swapPct = Math.min(100, Math.round((system.vps.swapUsed / Math.max(1, system.vps.swapTotal)) * 100));
+  const diskPct = Math.min(100, Math.round((system.vps.diskUsed / Math.max(1, system.vps.diskTotal)) * 100));
+
+  const handleOAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!oauthUrl.trim()) {
-      showToast('Tempel URL callback localhost terlebih dahulu');
+    const url = oauthUrl.trim();
+    if (!url) return;
+    try {
+      await apiRequest('/api/mcp/oauth/callback', { method: 'POST', body: { url } });
+      setOauthUrl('');
+      showToast('OAuth callback berhasil diproses');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'OAuth callback gagal');
+    }
+  };
+
+  const handleSaveMcp = async () => {
+    const trimmed = newMcpName.trim();
+    if (!trimmed) {
+      showToast('Nama MCP wajib diisi');
       return;
     }
-    setState((prev) => ({
-      ...prev,
-      system: {
-        ...prev.system,
-        mcpIntegrations: prev.system.mcpIntegrations.map((m) =>
-          m.id === 'gworkspace'
-            ? { ...m, status: 'Connected', enabled: true, actionLabel: 'Re-Auth' }
-            : m
-        ),
-      },
-    }));
-    addActivityLog('[OAuth] Callback bridge exchanged token -> Google Workspace Connected');
-    showToast('OAuth selesai: Google Workspace terhubung');
-    setOauthUrl('');
+    let parsedCfg: Record<string, unknown>;
+    try {
+      parsedCfg = JSON.parse(newMcpJson);
+    } catch {
+      showToast('Format JSON config MCP tidak valid');
+      return;
+    }
+    try {
+      const res = await apiRequest(`/api/mcp/${encodeURIComponent(trimmed)}/config`, {
+        method: 'PUT',
+        ifMatch: etags.mcp || etags.config || '*',
+        body: { config: parsedCfg },
+      });
+      setAddMcpOpen(false);
+      if (res.pendingAction) {
+        openConfirmModal(res.pendingAction, () => refreshMcp());
+      }
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Gagal menyimpan MCP');
+    }
+  };
+
+  const handleSaveSoul = async (overrideEtag?: string | null) => {
+    try {
+      await apiRequest('/api/files/soul', {
+        method: 'PUT',
+        ifMatch: overrideEtag ?? etags.soul,
+        body: { manual: soulDraft },
+      });
+      await refreshConfigFiles();
+      showToast('SOUL.md (blok MANUAL) tersimpan');
+    } catch (err: unknown) {
+      if (err instanceof ETagConflictError) {
+        const latest = await apiRequest<{ manual: string }>('/api/files/soul').catch(() => null);
+        setConflict({
+          target: 'soul',
+          local: soulDraft,
+          latest: latest?.data.manual || '',
+          latestEtag: latest?.etag || null,
+        });
+      } else {
+        showToast(err instanceof Error ? err.message : 'Gagal menyimpan SOUL.md');
+      }
+    }
+  };
+
+  const handleSaveConfig = async (overrideEtag?: string | null) => {
+    try {
+      const res = await apiRequest('/api/files/config', {
+        method: 'PUT',
+        ifMatch: overrideEtag ?? etags.config,
+        body: { content: configDraft },
+      });
+      if (res.pendingAction) {
+        openConfirmModal(res.pendingAction, () => refreshConfigFiles());
+      }
+    } catch (err: unknown) {
+      if (err instanceof ETagConflictError) {
+        const latest = await apiRequest<{ content: string }>('/api/files/config').catch(() => null);
+        setConflict({
+          target: 'config',
+          local: configDraft,
+          latest: latest?.data.content || '',
+          latestEtag: latest?.etag || null,
+        });
+      } else {
+        showToast(err instanceof Error ? err.message : 'Gagal menyimpan config.yaml');
+      }
+    }
   };
 
   return (
     <>
       <div className="grid-2col grid-2col--equal">
-        {/* Left Column: MCP Integrations + OAuth Bridge */}
+        {/* Left Column: MCP Integrations + OAuth Callback Bridge */}
         <div className="col-stack">
-          <section className="fluid-sheet" style={{ flex: 1 }}>
+          <section className="fluid-sheet">
             <div className="sheet-head">
-              <div className="flex-row">
-                <h2 className="sheet-title">MCP Integrations</h2>
-                <span className="tag tag--sky">lazy: true</span>
-              </div>
+              <h2 className="sheet-title">MCP Integrations</h2>
               <button
                 type="button"
                 className="soft-btn soft-btn--ink soft-btn--sm"
-                onClick={() => setAddMcpOpen(true)}
+                disabled={readOnly}
+                onClick={() => {
+                  setNewMcpName('');
+                  setAddMcpOpen(true);
+                }}
               >
                 <Plus size={14} strokeWidth={2.2} />
                 <span>Add MCP</span>
               </button>
             </div>
 
-            <div className="sheet-body" style={{ gap: 8 }}>
-              {system.mcpIntegrations.map((mcp) => {
-                const badge = getMcpStatusStyle(mcp.status);
-                return (
-                  <div key={mcp.id} className="mcp-item">
+            <div className="sheet-body">
+              {reauthNote && (
+                <div className="tag tag--sky" style={{ marginBottom: 8, display: 'block' }}>
+                  {reauthNote}
+                </div>
+              )}
+              {system.mcpIntegrations.length === 0 ? (
+                <div className="text-xs text-muted">Belum ada MCP server di config.yaml. Klik Add MCP untuk menambah.</div>
+              ) : (
+                system.mcpIntegrations.map((mcp) => (
+                  <div key={mcp.id} className="mcp-row">
                     <div>
-                      <div className="flex-row">
-                        <span className={`dot ${badge.dot}`} aria-hidden="true" />
-                        <strong style={{ fontSize: '0.9rem' }}>{mcp.name}</strong>
-                        <span className="text-xs text-muted">{mcp.transport}</span>
-                      </div>
-                      <div style={{ marginTop: 6 }}>
-                        <span className={`tag ${badge.tag}`}>{mcp.status}</span>
+                      <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{mcp.name}</div>
+                      <div className="text-xs text-muted">
+                        {mcp.transport} · {mcp.status}
                       </div>
                     </div>
 
-                    <div className="flex-row">
+                    <div className="flex-row" style={{ gap: 8 }}>
                       <button
                         type="button"
                         className="soft-btn soft-btn--sm"
-                        style={{ background: 'var(--sheet)' }}
-                        onClick={() => {
-                          showToast(`${mcp.name}: ${mcp.actionLabel}`);
-                          addActivityLog(`[MCP] Triggered "${mcp.actionLabel}" on ${mcp.name}`);
+                        disabled={readOnly}
+                        onClick={async () => {
+                          try {
+                            if (mcp.actionLabel === 'Re-Auth') {
+                              const r = await apiRequest<{ state: string; expires_at: string }>(
+                                `/api/mcp/${encodeURIComponent(mcp.name)}/reauth`,
+                                { method: 'POST' }
+                              );
+                              setReauthNote(`Re-Auth ${mcp.name}: state=${r.data.state} (exp ${r.data.expires_at})`);
+                              showToast(`State OAuth ${mcp.name} dibuat`);
+                            } else {
+                              const r = await apiRequest<{ config: unknown }>(
+                                `/api/mcp/${encodeURIComponent(mcp.name)}/config`
+                              );
+                              setNewMcpName(mcp.name);
+                              setNewMcpJson(JSON.stringify(r.data.config, null, 2));
+                              setAddMcpOpen(true);
+                            }
+                          } catch (err: unknown) {
+                            showToast(err instanceof Error ? err.message : 'Gagal membuka MCP');
+                          }
                         }}
                       >
                         {mcp.actionLabel === 'Config' ? (
@@ -113,24 +227,26 @@ export function SystemPage() {
 
                       <Switch
                         checked={mcp.enabled}
+                        disabled={readOnly}
                         label={`Toggle MCP ${mcp.name}`}
-                        onChange={(next) => {
-                          setState((prev) => ({
-                            ...prev,
-                            system: {
-                              ...prev.system,
-                              mcpIntegrations: prev.system.mcpIntegrations.map((m) =>
-                                m.id === mcp.id ? { ...m, enabled: next } : m
-                              ),
-                            },
-                          }));
-                          addActivityLog(`[MCP] ${mcp.name} -> ${next ? 'ON' : 'OFF'}`);
+                        onChange={async (next) => {
+                          try {
+                            const res = await apiRequest('/api/mcp/toggle', {
+                              method: 'POST',
+                              body: { name: mcp.name, enabled: next },
+                            });
+                            if (res.pendingAction) {
+                              openConfirmModal(res.pendingAction, () => refreshMcp());
+                            }
+                          } catch (err: unknown) {
+                            showToast(err instanceof Error ? err.message : 'Gagal toggle MCP');
+                          }
                         }}
                       />
                     </div>
                   </div>
-                );
-              })}
+                ))
+              )}
             </div>
           </section>
 
@@ -147,12 +263,13 @@ export function SystemPage() {
               <input
                 type="url"
                 className="input mono"
+                disabled={readOnly}
                 placeholder="Paste localhost callback URL here..."
                 value={oauthUrl}
                 onChange={(e) => setOauthUrl(e.target.value)}
               />
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                <button type="submit" className="soft-btn soft-btn--coral soft-btn--sm">
+                <button type="submit" className="soft-btn soft-btn--coral soft-btn--sm" disabled={readOnly || !oauthUrl.trim()}>
                   <Send size={13} strokeWidth={2.1} />
                   <span>Submit Code</span>
                 </button>
@@ -161,7 +278,7 @@ export function SystemPage() {
           </section>
         </div>
 
-        {/* Right Column: VPS Health + Maintenance Strip */}
+        {/* Right Column: VPS Health + Services + Maintenance Strip */}
         <div className="col-stack">
           <section className="fluid-sheet" style={{ flex: 1 }}>
             <div className="sheet-head">
@@ -172,17 +289,8 @@ export function SystemPage() {
               <button
                 type="button"
                 className="soft-btn soft-btn--sm"
-                onClick={() => {
-                  const delta = Math.floor(Math.random() * 21) - 10;
-                  const nextRam = Math.max(420, Math.min(780, system.vps.ramUsed + delta));
-                  setState((prev) => ({
-                    ...prev,
-                    system: {
-                      ...prev.system,
-                      vps: { ...prev.system.vps, ramUsed: nextRam },
-                    },
-                  }));
-                  addActivityLog(`[VPS] Refreshed metrics (${nextRam} MB RAM)`);
+                onClick={async () => {
+                  await refreshHealth();
                   showToast('Metrik VPS diperbarui');
                 }}
               >
@@ -195,74 +303,58 @@ export function SystemPage() {
               <div className="rate-limit-item">
                 <div className="flex-between text-xs">
                   <span>
-                    RAM{' '}
-                    <strong className="mono">
-                      {system.vps.ramUsed} / {system.vps.ramTotal} MB
-                    </strong>
+                    RAM <strong className="mono">{system.vps.ramUsed} / {system.vps.ramTotal} MB</strong>
                   </span>
                   <span className="mono text-secondary">{ramPct}%</span>
                 </div>
                 <div className="bar-track">
-                  <div
-                    className={`bar-fill ${ramPct > 75 ? 'bar--danger' : 'bar--coral'}`}
-                    style={{ width: `${ramPct}%` }}
-                  />
+                  <div className={`bar-fill ${ramPct > 75 ? 'bar--danger' : 'bar--coral'}`} style={{ width: `${ramPct}%` }} />
                 </div>
               </div>
 
               <div className="rate-limit-item">
                 <div className="flex-between text-xs">
                   <span>
-                    Swap{' '}
-                    <strong className="mono">
-                      {system.vps.swapUsed} / {system.vps.swapTotal} MB
-                    </strong>
+                    Swap <strong className="mono">{system.vps.swapUsed} / {system.vps.swapTotal} MB</strong>
                   </span>
                   <span className="mono text-secondary">{swapPct}%</span>
                 </div>
                 <div className="bar-track">
-                  <div className="bar-fill bar--sun" style={{ width: `${swapPct}%` }} />
+                  <div className="bar-fill bar--sky" style={{ width: `${swapPct}%` }} />
                 </div>
               </div>
 
               <div className="rate-limit-item">
                 <div className="flex-between text-xs">
                   <span>
-                    Disk{' '}
-                    <strong className="mono">
-                      {system.vps.diskUsed.toFixed(1)} / {system.vps.diskTotal.toFixed(1)} GB
-                    </strong>
+                    Disk <strong className="mono">{system.vps.diskUsed} / {system.vps.diskTotal} GB</strong>
                   </span>
                   <span className="mono text-secondary">{diskPct}%</span>
                 </div>
                 <div className="bar-track">
-                  <div className="bar-fill bar--sky" style={{ width: `${diskPct}%` }} />
+                  <div className="bar-fill bar--mint" style={{ width: `${diskPct}%` }} />
                 </div>
               </div>
-            </div>
 
-            <div className="sheet-section">
-              <div className="flex-between">
-                <h3 className="sheet-title" style={{ fontSize: '0.94rem' }}>
-                  Active Services
-                </h3>
-                <span className="text-xs text-muted mono">systemd</span>
-              </div>
-
-              <div className="col-stack" style={{ gap: 6 }}>
+              <div className="col-stack" style={{ gap: 8, marginTop: 14 }}>
                 {system.services.map((svc) => (
-                  <div key={svc.name} className="service-row">
-                    <span className="mono text-xs" style={{ fontWeight: 600 }}>
-                      {svc.name}
-                    </span>
-                    <span className="tag tag--mint">{svc.status}</span>
+                  <div key={svc.id} className="service-row">
+                    <div className="flex-row" style={{ gap: 8 }}>
+                      <span className={`dot ${svc.status === 'Active' ? 'dot--mint' : 'dot--coral'}`} />
+                      <span className="mono text-xs" style={{ fontWeight: 700 }}>{svc.name}</span>
+                    </div>
                     <button
                       type="button"
                       className="soft-btn soft-btn--sm"
+                      disabled={readOnly}
                       style={{ background: 'var(--sheet)' }}
-                      onClick={() => {
-                        addActivityLog(`[systemd] Restarted ${svc.name}`);
-                        showToast(`Restarted ${svc.name}`);
+                      onClick={async () => {
+                        try {
+                          const res = await apiRequest(`/api/system/restart/${encodeURIComponent(svc.id)}`, { method: 'POST' });
+                          if (res.pendingAction) openConfirmModal(res.pendingAction, () => refreshHealth());
+                        } catch (err: unknown) {
+                          showToast(err instanceof Error ? err.message : 'Gagal restart service');
+                        }
                       }}
                     >
                       <RotateCcw size={12} strokeWidth={2} />
@@ -281,13 +373,18 @@ export function SystemPage() {
                 <span className="dot dot--sun" aria-hidden="true" />
                 <span>Maintenance</span>
               </div>
-              <div className="flex-row">
+              <div className="flex-row" style={{ flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className="soft-btn soft-btn--sm soft-btn--coral"
-                  onClick={() => {
-                    addActivityLog('[systemd] Restarted all 4 services');
-                    showToast('Semua service systemd di-restart');
+                  disabled={readOnly}
+                  onClick={async () => {
+                    try {
+                      const res = await apiRequest('/api/system/restart-all', { method: 'POST' });
+                      if (res.pendingAction) openConfirmModal(res.pendingAction, () => refreshHealth());
+                    } catch (err: unknown) {
+                      showToast(err instanceof Error ? err.message : 'Gagal restart-all');
+                    }
                   }}
                 >
                   <RotateCcw size={13} strokeWidth={2.1} />
@@ -296,17 +393,30 @@ export function SystemPage() {
                 <button
                   type="button"
                   className="soft-btn soft-btn--sm soft-btn--ticker"
-                  onClick={() => {
-                    const nextRam = Math.max(450, system.vps.ramUsed - 32);
-                    setState((prev) => ({
-                      ...prev,
-                      system: {
-                        ...prev.system,
-                        vps: { ...prev.system.vps, ramUsed: nextRam },
-                      },
-                    }));
-                    addActivityLog('[Maintenance] Cleared temp cache (-32 MB RAM)');
-                    showToast('Temp cache dibersihkan');
+                  disabled={readOnly}
+                  onClick={async () => {
+                    try {
+                      await apiRequest('/api/system/reload-config', { method: 'POST' });
+                      showToast('Config & .env di-reload di gateway');
+                    } catch (err: unknown) {
+                      showToast(err instanceof Error ? err.message : 'Gagal reload config');
+                    }
+                  }}
+                >
+                  <RefreshCw size={13} strokeWidth={1.9} />
+                  <span>Reload Config</span>
+                </button>
+                <button
+                  type="button"
+                  className="soft-btn soft-btn--sm soft-btn--ticker"
+                  disabled={readOnly}
+                  onClick={async () => {
+                    try {
+                      const res = await apiRequest<{ cleared_files: number }>('/api/system/clear-cache', { method: 'POST' });
+                      showToast(`Temp cache dibersihkan (${res.data.cleared_files} file)`);
+                    } catch (err: unknown) {
+                      showToast(err instanceof Error ? err.message : 'Gagal clear cache');
+                    }
                   }}
                 >
                   <Trash2 size={13} strokeWidth={1.9} />
@@ -318,49 +428,72 @@ export function SystemPage() {
         </div>
       </div>
 
+      {/* Config Files Sheet (SOUL.md MANUAL + config.yaml) */}
+      <section className="fluid-sheet" style={{ marginTop: 18 }}>
+        <div className="sheet-head">
+          <h2 className="sheet-title">
+            <FileCode2 size={15} strokeWidth={2} />
+            <span>Config Files (SOUL.md &amp; config.yaml)</span>
+          </h2>
+          <span className="tag tag--soft">ETag Protected</span>
+        </div>
+        <div className="sheet-body">
+          <div className="grid-2col grid-2col--equal">
+            <div className="col-stack" style={{ gap: 8 }}>
+              <label className="field-group">
+                <span className="field-label">SOUL.md — Blok MANUAL (editable)</span>
+                <textarea
+                  className="textarea mono"
+                  rows={8}
+                  disabled={readOnly}
+                  value={soulDraft}
+                  onChange={(e) => setSoulDraft(e.target.value)}
+                />
+              </label>
+              <div className="text-xs text-muted">Blok ROSTER (read-only, digenerate dari ui-teams.json):</div>
+              <pre className="mono text-xs" style={{ background: 'var(--canvas)', padding: 8, borderRadius: 8, maxHeight: 110, overflow: 'auto' }}>
+                {system.soulRoster || '(kosong)'}
+              </pre>
+              <div>
+                <button type="button" className="soft-btn soft-btn--ink soft-btn--sm" disabled={readOnly} onClick={() => handleSaveSoul()}>
+                  <Save size={13} strokeWidth={2} />
+                  <span>Simpan SOUL.md</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="col-stack" style={{ gap: 8 }}>
+              <label className="field-group">
+                <span className="field-label">config.yaml (wajib konfirmasi saat simpan)</span>
+                <textarea
+                  className="textarea mono"
+                  rows={12}
+                  disabled={readOnly}
+                  value={configDraft}
+                  onChange={(e) => setConfigDraft(e.target.value)}
+                />
+              </label>
+              <div>
+                <button type="button" className="soft-btn soft-btn--coral soft-btn--sm" disabled={readOnly} onClick={() => handleSaveConfig()}>
+                  <Save size={13} strokeWidth={2} />
+                  <span>Simpan config.yaml ⚠</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <Modal
         open={addMcpOpen}
-        title="Add MCP Integration"
+        title="Add / Edit MCP Integration"
         onClose={() => setAddMcpOpen(false)}
         footer={
           <>
-            <button type="button" className="soft-btn" onClick={() => setAddMcpOpen(false)}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              className="soft-btn soft-btn--ink"
-              onClick={() => {
-                const trimmed = newMcpName.trim();
-                if (!trimmed) {
-                  showToast('Nama MCP wajib diisi');
-                  return;
-                }
-                setState((prev) => ({
-                  ...prev,
-                  system: {
-                    ...prev.system,
-                    mcpIntegrations: [
-                      ...prev.system.mcpIntegrations,
-                      {
-                        id: `mcp-${Date.now()}`,
-                        name: trimmed,
-                        transport: newMcpTransport,
-                        status: newMcpTransport.includes('lazy') ? 'Idle (0 MB RAM)' : 'Connected',
-                        enabled: true,
-                        actionLabel: 'Config',
-                      },
-                    ],
-                  },
-                }));
-                addActivityLog(`[MCP] Added ${trimmed} (${newMcpTransport})`);
-                showToast(`Ditambahkan: ${trimmed}`);
-                setNewMcpName('');
-                setAddMcpOpen(false);
-              }}
-            >
+            <button type="button" className="soft-btn" onClick={() => setAddMcpOpen(false)}>Cancel</button>
+            <button type="button" className="soft-btn soft-btn--ink" disabled={readOnly} onClick={handleSaveMcp}>
               <Plus size={14} strokeWidth={2.2} />
-              <span>Add MCP</span>
+              <span>Save MCP ⚠</span>
             </button>
           </>
         }
@@ -370,24 +503,43 @@ export function SystemPage() {
           <input
             type="text"
             className="input"
-            placeholder="e.g. Notion MCP"
+            placeholder="e.g. github / filesystem / sanity"
             value={newMcpName}
             onChange={(e) => setNewMcpName(e.target.value)}
           />
         </label>
         <label className="field-group">
-          <span className="field-label">Transport</span>
-          <select
-            className="select"
-            value={newMcpTransport}
-            onChange={(e) => setNewMcpTransport(e.target.value)}
-          >
-            <option value="Stdio - lazy: true">Stdio - lazy: true</option>
-            <option value="Remote HTTP">Remote HTTP</option>
-            <option value="OAuth">OAuth</option>
-          </select>
+          <span className="field-label">JSON Config (otomatis lazy: true &amp; idle 300s)</span>
+          <textarea
+            className="textarea mono"
+            rows={7}
+            value={newMcpJson}
+            onChange={(e) => setNewMcpJson(e.target.value)}
+          />
         </label>
       </Modal>
+
+      <ConflictDialog
+        open={Boolean(conflict)}
+        fileName={conflict?.target === 'soul' ? 'SOUL.md' : 'config.yaml'}
+        localContent={conflict?.local || ''}
+        latestContent={conflict?.latest || ''}
+        onClose={() => setConflict(null)}
+        onReloadLatest={() => {
+          if (!conflict) return;
+          if (conflict.target === 'soul') setSoulDraft(conflict.latest);
+          else setConfigDraft(conflict.latest);
+          setConflict(null);
+          refreshConfigFiles();
+        }}
+        onForceOverwrite={() => {
+          if (!conflict) return;
+          const { target, latestEtag } = conflict;
+          setConflict(null);
+          if (target === 'soul') handleSaveSoul(latestEtag);
+          else handleSaveConfig(latestEtag);
+        }}
+      />
     </>
   );
 }

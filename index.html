@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HERMES WORKSPACE</title>
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header Bar (Persistent across all 5 views) -->
+    <header class="app-header">
+      <div class="header-left">
+        <button
+          id="btn-nav-toggle"
+          class="icon-btn"
+          type="button"
+          aria-label="Open Navigation Menu"
+          aria-expanded="false"
+          aria-controls="drawer-nav"
+        >
+          <span class="hamburger-icon" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
+        </button>
+
+        <div class="brand-breadcrumb">
+          <button type="button" class="brand-title" data-nav="workspace">HERMES WORKSPACE</button>
+          <span id="header-breadcrumb" class="breadcrumb-sep" hidden></span>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <button id="btn-mode-toggle" class="pill-btn" type="button" title="Toggle Fast / Deep Mode">
+          Mode: <strong id="mode-label">Fast/Deep</strong>
+        </button>
+        <button id="btn-token-pill" class="pill-btn" type="button" data-nav="api" title="View API & Usage">
+          <span id="header-token-count">4.2k</span> tok
+        </button>
+        <button id="btn-vps-pill" class="pill-btn" type="button" data-nav="system" title="View VPS Health">
+          VPS: <strong id="header-vps-status">OK</strong>
+        </button>
+        <button
+          id="btn-session-toggle"
+          class="pill-btn pill-btn--session"
+          type="button"
+          aria-label="Open Sessions & New Chat"
+          aria-expanded="false"
+          aria-controls="drawer-sessions"
+        >
+          <span>Sesi</span>
+          <span class="hamburger-icon hamburger-icon--sm" aria-hidden="true">
+            <span></span><span></span><span></span>
+          </span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Viewport (Houses overlays + active page) -->
+    <div class="app-viewport">
+      <!-- Backdrop for Left / Right Overlays -->
+      <div id="overlay-backdrop" class="overlay-backdrop" hidden></div>
+
+      <!-- Left Overlay: NAVIGATION MENU -->
+      <aside id="drawer-nav" class="drawer drawer--left" aria-label="Navigation Menu" hidden>
+        <div class="drawer-header">
+          <span class="drawer-title">NAVIGATION MENU</span>
+          <button id="btn-nav-close" class="icon-btn icon-btn--sm" type="button" aria-label="Close Navigation Menu">✕</button>
+        </div>
+        <nav class="drawer-body">
+          <ul id="nav-menu-list" class="nav-list">
+            <li>
+              <button type="button" class="nav-item is-active" data-nav="workspace">
+                <span class="nav-radio" aria-hidden="true"></span>
+                <span>Workspace</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="nav-item" data-nav="team">
+                <span class="nav-radio" aria-hidden="true"></span>
+                <span>Team &amp; Skills</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="nav-item" data-nav="memory">
+                <span class="nav-radio" aria-hidden="true"></span>
+                <span>Memory</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="nav-item" data-nav="api">
+                <span class="nav-radio" aria-hidden="true"></span>
+                <span>API &amp; Usage</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="nav-item" data-nav="system">
+                <span class="nav-radio" aria-hidden="true"></span>
+                <span>System &amp; MCP</span>
+              </button>
+            </li>
+          </ul>
+        </nav>
+      </aside>
+
+      <!-- Right Overlay: SESSIONS & NEW CHAT -->
+      <aside id="drawer-sessions" class="drawer drawer--right" aria-label="Sessions and New Chat" hidden>
+        <div class="drawer-header">
+          <span class="drawer-title">SESSIONS &amp; NEW CHAT</span>
+          <button id="btn-session-close" class="icon-btn icon-btn--sm" type="button" aria-label="Close Sessions">✕</button>
+        </div>
+        <div class="drawer-body">
+          <button id="btn-new-session" class="btn btn--block" type="button">+ New Session</button>
+          <div class="drawer-section-label">CHAT SESSIONS</div>
+          <ul id="session-list" class="session-list">
+            <!-- Rendered by JS -->
+          </ul>
+        </div>
+      </aside>
+
+      <!-- Active Page Container -->
+      <main id="page-container" class="page-container" tabindex="-1">
+        <!-- Rendered dynamically by page modules -->
+      </main>
+    </div>
+
+    <!-- Lightweight Modal Container (e.g., Add MCP / Top Up / Config) -->
+    <div id="modal-root" class="modal-backdrop" hidden>
+      <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="modal-header">
+          <h3 id="modal-title" class="modal-title">Dialog</h3>
+          <button id="modal-close" class="icon-btn icon-btn--sm" type="button" aria-label="Close">✕</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+        <div id="modal-footer" class="modal-footer"></div>
+      </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

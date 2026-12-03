@@ -15,6 +15,9 @@ import {
 } from 'lucide-react';
 import { useWorkspace, AGENT_ACCENTS } from '@/context/WorkspaceContext';
 import { AgentAvatar, Switch } from '@/components/ui/Primitives';
+import { apiRequest, ETagConflictError } from '@/lib/apiClient';
+import { ConflictDialog } from '@/components/ConflictDialog';
+import type { McpPermission } from '@/types/hermes';
 
 const CHARACTER_ASSETS = [
   { id: 'stick-default', label: 'Stick Figure (Default Base)' },
@@ -26,11 +29,43 @@ const CHARACTER_ASSETS = [
   { id: 'custom-sprite', label: 'Custom Asset (Upload Later)' },
 ];
 
+const CORE_TOOLS = new Set(['terminal', 'read_file', 'playwright']);
+
+function parseMcpsInput(raw: string): McpPermission[] {
+  return raw
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+    .map((item) => {
+      const [namePart, modePart] = item.split(':').map((s) => s.trim());
+      const mode: 'ro' | 'rw' = modePart === 'rw' ? 'rw' : 'ro';
+      return { name: namePart, mode };
+    })
+    .filter((m) => m.name.length > 0);
+}
+
+function formatMcpsInput(mcps: McpPermission[]): string {
+  return (mcps || []).map((m) => `${m.name}:${m.mode}`).join(', ');
+}
+
 export function TeamPage() {
-  const { state, setState, showToast, addActivityLog } = useWorkspace();
+  const {
+    state,
+    setState,
+    showToast,
+    addActivityLog,
+    readOnly,
+    etags,
+    refreshAgents,
+    refreshSkills,
+    refreshConfigFiles,
+  } = useWorkspace();
+
   const ppInputRef = useRef<HTMLInputElement | null>(null);
   const skillInputRef = useRef<HTMLInputElement | null>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [uploadingSkill, setUploadingSkill] = useState(false);
 
   const selected = state.selectedEmployeeId
     ? state.employees.find((e) => e.id === state.selectedEmployeeId) || null
@@ -38,137 +73,329 @@ export function TeamPage() {
 
   const [name, setName] = useState('');
   const [handle, setHandle] = useState('');
+  const [role, setRole] = useState('');
   const [model, setModel] = useState('');
   const [thinking, setThinking] = useState(false);
   const [characterAsset, setCharacterAsset] = useState('stick-default');
   const [soulPrompt, setSoulPrompt] = useState('');
   const [tools, setTools] = useState({ terminal: false, read_file: false, playwright: false });
+  const [extraToolsText, setExtraToolsText] = useState('');
+  const [routingKeywordsText, setRoutingKeywordsText] = useState('');
+  const [allowedMcpsText, setAllowedMcpsText] = useState('');
+  const [invokedBy, setInvokedBy] = useState<string[]>(['lead', 'user']);
+  const [dmAllowed, setDmAllowed] = useState(true);
+
+  const [conflict, setConflict] = useState<{
+    action: 'save' | 'delete';
+    localJson: string;
+    latestJson: string;
+    latestEtag: string | null;
+  } | null>(null);
 
   useEffect(() => {
     if (selected) {
       setName(selected.name);
       setHandle(selected.handle);
+      setRole(selected.role);
       setModel(selected.model);
       setThinking(selected.thinking);
       setCharacterAsset(selected.characterAsset || 'stick-default');
       setSoulPrompt(selected.soulPrompt);
       setTools({ ...selected.tools });
+      const extras = (selected.allowedTools || []).filter((t) => !CORE_TOOLS.has(t));
+      setExtraToolsText(extras.join(', '));
+      setRoutingKeywordsText((selected.routingKeywords || []).join(', '));
+      setAllowedMcpsText(formatMcpsInput(selected.allowedMcps || []));
+      setInvokedBy(selected.invokedBy?.length ? [...selected.invokedBy] : ['lead', 'user']);
+      setDmAllowed(Boolean(selected.dmAllowed));
     } else {
       setName('');
       setHandle('');
+      setRole('');
       setModel('');
       setThinking(false);
       setCharacterAsset('stick-default');
       setSoulPrompt('');
       setTools({ terminal: false, read_file: false, playwright: false });
+      setExtraToolsText('');
+      setRoutingKeywordsText('');
+      setAllowedMcpsText('');
+      setInvokedBy(['lead', 'user']);
+      setDmAllowed(true);
     }
   }, [selected]);
 
-  const handleAddEmployee = () => {
-    const idx = state.employees.length + 1;
-    const id = `agent-${Date.now()}`;
-    const shortName = `Agent${idx}`;
-    const accentColor = AGENT_ACCENTS[state.employees.length % AGENT_ACCENTS.length];
-    setState((prev) => ({
-      ...prev,
-      selectedEmployeeId: id,
-      employees: [
-        ...prev.employees,
-        {
-          id,
-          shortName,
-          name: `New Agent ${idx}`,
-          handle: `@${shortName}`,
-          role: 'Generalist',
-          model: 'deepseek-flash',
-          thinking: false,
-          characterAsset: 'stick-default',
-          accentColor,
-          soulPrompt: 'Bantu menyelesaikan tugas workspace secara ringkas...',
-          tools: { terminal: false, read_file: true, playwright: false },
-          status: 'Idle',
-          room: 'Lounge / Rest Area',
-          currentActivity: 'Menunggu penugasan baru di Lounge.',
-          avatarUrl: '',
-        },
-      ],
-    }));
-    addActivityLog(`[Team] Added employee @${shortName}`);
-    showToast(`Added employee @${shortName}`);
-  };
-
-  const handleUploadPp = (file: File) => {
-    if (!selected) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result || '');
-      setState((prev) => ({
-        ...prev,
-        employees: prev.employees.map((e) =>
-          e.id === selected.id ? { ...e, avatarUrl: dataUrl } : e
-        ),
-      }));
-      showToast('Avatar diperbarui');
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleSaveProfile = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selected) return;
+  const buildUpdatePayload = () => {
+    if (!selected) return null;
     const rawHandle = handle.trim();
     const formattedHandle = rawHandle.startsWith('@')
       ? rawHandle
       : `@${rawHandle || selected.shortName}`;
-    const shortName = formattedHandle.replace(/^@/, '') || selected.shortName;
 
-    setState((prev) => ({
-      ...prev,
-      employees: prev.employees.map((emp) =>
-        emp.id === selected.id
-          ? {
-              ...emp,
-              name: name.trim() || emp.name,
-              handle: formattedHandle,
-              shortName,
-              model: model.trim() || emp.model,
-              thinking,
-              characterAsset,
-              soulPrompt,
-              tools: { ...tools },
-            }
-          : emp
-      ),
-    }));
-    addActivityLog(`[Team] Saved & synced SOUL.md for ${formattedHandle}`);
-    showToast(`SOUL.md disimpan (${formattedHandle})`);
+    const mergedTools: string[] = [];
+    if (tools.terminal) mergedTools.push('terminal');
+    if (tools.read_file) mergedTools.push('read_file');
+    if (tools.playwright) mergedTools.push('playwright');
+    extraToolsText
+      .split(',')
+      .map((s) => s.trim())
+      .filter((s) => s && !mergedTools.includes(s))
+      .forEach((s) => mergedTools.push(s));
+
+    const routing_keywords = routingKeywordsText
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const allowed_mcps = parseMcpsInput(allowedMcpsText);
+    const cleanInvoked = invokedBy.length > 0 ? invokedBy : ['lead'];
+
+    return {
+      name: name.trim() || selected.name,
+      handle: formattedHandle,
+      role: role.trim() || selected.role,
+      model: model.trim() || 'default',
+      thinking_mode: thinking,
+      persona_prompt: soulPrompt,
+      allowed_tools: mergedTools,
+      allowed_mcps,
+      routing_keywords,
+      invoked_by: cleanInvoked,
+      dm_allowed: dmAllowed,
+      badge_color: selected.accentColor,
+    };
   };
 
-  const handleDeleteEmployee = () => {
-    if (!selected) return;
-    if (state.employees.length <= 1) {
-      showToast('Minimal harus ada 1 employee.');
+  const handleAddEmployee = async () => {
+    if (readOnly || saving) return;
+    setSaving(true);
+    try {
+      const idx = state.employees.length + 1;
+      const suffix = String(Date.now()).slice(-4);
+      const shortName = `Agent${idx}`;
+      const accentColor = AGENT_ACCENTS[state.employees.length % AGENT_ACCENTS.length];
+      const payload = {
+        id: `agent-custom-${suffix}`,
+        name: `New Agent ${idx}`,
+        handle: `@${shortName}_${suffix}`,
+        role: 'Custom Specialist',
+        model: 'default',
+        thinking_mode: false,
+        badge_color: accentColor,
+        persona_prompt: 'Bantu menyelesaikan tugas workspace secara ringkas dan akurat.',
+        allowed_tools: ['read_file'],
+        allowed_mcps: [],
+        routing_keywords: [],
+        invoked_by: ['lead', 'user'],
+        dm_allowed: true,
+      };
+      const res = await apiRequest<{ id: string; handle: string }>('/api/agents', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      await Promise.all([refreshAgents(), refreshConfigFiles()]);
+      setState((prev) => ({ ...prev, selectedEmployeeId: res.data.id }));
+      addActivityLog(`[Team] Added employee ${res.data.handle}`);
+      showToast(`Agent ditambahkan & SOUL.md disinkronkan: ${res.data.handle}`);
+    } catch (err: any) {
+      showToast(err?.message || 'Gagal menambah agent');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleUploadPp = async (file: File) => {
+    if (!selected || readOnly) return;
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch(`/api/agents/${encodeURIComponent(selected.id)}/avatar`, {
+        method: 'POST',
+        body: fd,
+      });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody?.message || `Upload gagal (${res.status})`);
+      }
+
+      // Immediate local preview
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || '');
+        setState((prev) => ({
+          ...prev,
+          employees: prev.employees.map((e) =>
+            e.id === selected.id ? { ...e, avatarUrl: dataUrl } : e
+          ),
+        }));
+      };
+      reader.readAsDataURL(file);
+
+      await refreshAgents();
+      addActivityLog(`[Team] Uploaded avatar for ${selected.handle}`);
+      showToast('Avatar berhasil diunggah ke server');
+    } catch (err: any) {
+      showToast(err?.message || 'Gagal mengunggah avatar');
+    }
+  };
+
+  const saveProfileWithEtag = async (overrideEtag?: string | null) => {
+    if (!selected || readOnly) return;
+    const payload = buildUpdatePayload();
+    if (!payload) return;
+
+    setSaving(true);
+    try {
+      const ifMatch = overrideEtag ?? etags.agents;
+      const headers: Record<string, string> = {};
+      if (ifMatch) headers['If-Match'] = ifMatch;
+
+      await apiRequest(`/api/agents/${encodeURIComponent(selected.id)}`, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify(payload),
+      });
+
+      // Preserve characterAsset preference in client state
+      setState((prev) => ({
+        ...prev,
+        employees: prev.employees.map((e) =>
+          e.id === selected.id ? { ...e, characterAsset } : e
+        ),
+      }));
+
+      await Promise.all([refreshAgents(), refreshConfigFiles()]);
+      setConflict(null);
+      addActivityLog(`[Team] Saved & synced SOUL.md for ${payload.handle}`);
+      showToast(`Agent & SOUL.md tersimpan (${payload.handle})`);
+    } catch (err: any) {
+      if (err instanceof ETagConflictError) {
+        try {
+          const latest = await apiRequest<{ agents: any[] }>('/api/agents');
+          const latestAgent = (latest.data.agents || []).find((a) => a.id === selected.id);
+          setConflict({
+            action: 'save',
+            localJson: JSON.stringify(payload, null, 2),
+            latestJson: JSON.stringify(latestAgent || latest.data.agents, null, 2),
+            latestEtag: latest.etag,
+          });
+        } catch {
+          setConflict({
+            action: 'save',
+            localJson: JSON.stringify(payload, null, 2),
+            latestJson: '',
+            latestEtag: null,
+          });
+        }
+      } else {
+        showToast(err?.message || 'Gagal menyimpan profil agent');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    saveProfileWithEtag();
+  };
+
+  const deleteEmployeeWithEtag = async (overrideEtag?: string | null) => {
+    if (!selected || readOnly) return;
+    if (selected.isLead) {
+      showToast('Agent Lead tidak dapat dihapus.');
       return;
     }
-    const removed = selected.handle;
-    setState((prev) => ({
-      ...prev,
-      selectedEmployeeId: null,
-      employees: prev.employees.filter((e) => e.id !== selected.id),
-    }));
-    addActivityLog(`[Team] Deleted employee ${removed}`);
-    showToast(`Dihapus: ${removed}`);
+    setSaving(true);
+    try {
+      const ifMatch = overrideEtag ?? etags.agents;
+      const headers: Record<string, string> = {};
+      if (ifMatch) headers['If-Match'] = ifMatch;
+
+      await apiRequest(`/api/agents/${encodeURIComponent(selected.id)}`, {
+        method: 'DELETE',
+        headers,
+      });
+
+      const removed = selected.handle;
+      setState((prev) => ({ ...prev, selectedEmployeeId: null }));
+      await Promise.all([refreshAgents(), refreshConfigFiles()]);
+      setConflict(null);
+      addActivityLog(`[Team] Deleted employee ${removed}`);
+      showToast(`Dihapus & SOUL.md disinkronkan: ${removed}`);
+    } catch (err: any) {
+      if (err instanceof ETagConflictError) {
+        try {
+          const latest = await apiRequest<{ agents: any[] }>('/api/agents');
+          setConflict({
+            action: 'delete',
+            localJson: `DELETE ${selected.id} (${selected.handle})`,
+            latestJson: JSON.stringify(latest.data.agents, null, 2),
+            latestEtag: latest.etag,
+          });
+        } catch {
+          setConflict({
+            action: 'delete',
+            localJson: `DELETE ${selected.id}`,
+            latestJson: '',
+            latestEtag: null,
+          });
+        }
+      } else {
+        showToast(err?.message || 'Gagal menghapus agent');
+      }
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const installSkillFile = (fileName: string) => {
-    const cleanName =
-      fileName.replace(/\.(zip|md)$/i, '').toLowerCase().replace(/\s+/g, '-') || 'custom-skill';
-    setState((prev) => ({
-      ...prev,
-      skills: [{ id: `skill-${Date.now()}`, name: cleanName, enabled: true }, ...prev.skills],
-    }));
-    addActivityLog(`[Skills] Installed "${cleanName}"`);
-    showToast(`Skill terpasang: ${cleanName}`);
+  const installSkillFile = async (file: File) => {
+    if (readOnly || uploadingSkill) return;
+    if (!file.name.toLowerCase().endsWith('.zip')) {
+      showToast('Import skill memerlukan arsip .zip yang berisi SKILL.md');
+      return;
+    }
+    setUploadingSkill(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/skills/import', {
+        method: 'POST',
+        body: fd,
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(body?.message || `Import gagal (${res.status})`);
+      }
+      await refreshSkills();
+      addActivityLog(`[Skills] Imported "${body.slug}" (default OFF)`);
+      showToast(`Skill terpasang (default OFF): ${body.slug}. Aktifkan lewat toggle bila siap.`);
+    } catch (err: any) {
+      showToast(err?.message || 'Gagal mengimpor skill');
+    } finally {
+      setUploadingSkill(false);
+      if (skillInputRef.current) skillInputRef.current.value = '';
+    }
+  };
+
+  const handleToggleSkill = async (slug: string, next: boolean) => {
+    if (readOnly) return;
+    try {
+      await apiRequest(`/api/skills/${encodeURIComponent(slug)}/toggle`, {
+        method: 'POST',
+        body: JSON.stringify({ enabled: next }),
+      });
+      await refreshSkills();
+      addActivityLog(`[Skills] ${slug} -> ${next ? 'ON' : 'OFF'}`);
+    } catch (err: any) {
+      showToast(err?.message || 'Gagal toggle skill');
+    }
+  };
+
+  const toggleInvokedBy = (source: string) => {
+    setInvokedBy((prev) =>
+      prev.includes(source) ? prev.filter((x) => x !== source) : [...prev, source]
+    );
   };
 
   return (
@@ -204,6 +431,7 @@ export function TeamPage() {
             <button
               type="button"
               className="soft-btn soft-btn--coral soft-btn--sm"
+              disabled={readOnly || saving}
               onClick={handleAddEmployee}
             >
               <Plus size={14} strokeWidth={2.2} />
@@ -212,12 +440,15 @@ export function TeamPage() {
           </div>
         </div>
 
-        {/* Roster Body (Card or List View — no empty +New card) */}
+        {/* Roster Body (Card or List View) */}
         <div className="sheet-body">
-          {state.rosterViewMode === 'list' ? (
+          {state.employees.length === 0 ? (
+            <p className="text-sm text-muted">Memuat daftar agent dari server...</p>
+          ) : state.rosterViewMode === 'list' ? (
             <div className="roster-list">
               {state.employees.map((emp) => {
                 const isSelected = selected?.id === emp.id;
+                const canDm = emp.dmAllowed && emp.invokedBy.includes('user');
                 return (
                   <div
                     key={emp.id}
@@ -236,6 +467,11 @@ export function TeamPage() {
                         <span className="text-xs text-muted" style={{ fontWeight: 500 }}>
                           {emp.handle}
                         </span>
+                        {emp.isLead && (
+                          <span className="tag tag--coral" style={{ marginLeft: 6, fontSize: '0.65rem' }}>
+                            LEAD
+                          </span>
+                        )}
                       </div>
                       <div className="text-xs text-muted">{emp.role}</div>
                     </div>
@@ -246,8 +482,11 @@ export function TeamPage() {
                     <button
                       type="button"
                       className="soft-btn soft-btn--sm soft-btn--ghost"
+                      disabled={!canDm}
+                      title={canDm ? `Chat DM dengan ${emp.handle}` : 'DM tidak diizinkan untuk agent ini'}
                       onClick={(e) => {
                         e.stopPropagation();
+                        if (!canDm) return;
                         setState((prev) => ({
                           ...prev,
                           activeChannel: emp.id,
@@ -256,7 +495,7 @@ export function TeamPage() {
                       }}
                     >
                       <MessageSquare size={13} strokeWidth={1.9} />
-                      <span>DM</span>
+                      <span>{canDm ? 'DM' : 'No DM'}</span>
                     </button>
                   </div>
                 );
@@ -266,6 +505,7 @@ export function TeamPage() {
             <div className="roster-grid">
               {state.employees.map((emp) => {
                 const isSelected = selected?.id === emp.id;
+                const canDm = emp.dmAllowed && emp.invokedBy.includes('user');
                 return (
                   <div
                     key={emp.id}
@@ -295,8 +535,11 @@ export function TeamPage() {
                       type="button"
                       className="soft-btn soft-btn--sm"
                       style={{ marginTop: 4, background: 'var(--sheet)' }}
+                      disabled={!canDm}
+                      title={canDm ? `Chat DM dengan ${emp.handle}` : 'DM tidak diizinkan untuk agent ini'}
                       onClick={(e) => {
                         e.stopPropagation();
+                        if (!canDm) return;
                         setState((prev) => ({
                           ...prev,
                           activeChannel: emp.id,
@@ -305,7 +548,7 @@ export function TeamPage() {
                       }}
                     >
                       <MessageSquare size={13} strokeWidth={1.9} />
-                      <span>Chat DM</span>
+                      <span>{canDm ? 'Chat DM' : 'No DM'}</span>
                     </button>
                   </div>
                 );
@@ -325,6 +568,7 @@ export function TeamPage() {
                 <>
                   <span>Edit Profile</span>
                   <span className="tag tag--coral">{selected.handle}</span>
+                  {selected.isLead && <span className="tag tag--mint">Lead</span>}
                 </>
               ) : (
                 <>
@@ -351,9 +595,9 @@ export function TeamPage() {
               <input
                 ref={ppInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/webp"
                 hidden
-                disabled={!selected}
+                disabled={!selected || readOnly}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) handleUploadPp(file);
@@ -363,7 +607,7 @@ export function TeamPage() {
                 type="button"
                 className="soft-btn soft-btn--sm"
                 style={{ background: selected ? 'var(--sheet)' : undefined }}
-                disabled={!selected}
+                disabled={!selected || readOnly}
                 onClick={() => ppInputRef.current?.click()}
               >
                 <Upload size={13} strokeWidth={1.9} />
@@ -380,7 +624,7 @@ export function TeamPage() {
                   placeholder="Pilih agen..."
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  disabled={!selected}
+                  disabled={!selected || readOnly}
                 />
               </label>
 
@@ -392,7 +636,19 @@ export function TeamPage() {
                   placeholder="@Agent"
                   value={handle}
                   onChange={(e) => setHandle(e.target.value)}
-                  disabled={!selected}
+                  disabled={!selected || readOnly}
+                />
+              </label>
+
+              <label className="field-group">
+                <span className="field-label">Role</span>
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="Specialist"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                  disabled={!selected || readOnly}
                 />
               </label>
 
@@ -401,10 +657,10 @@ export function TeamPage() {
                 <input
                   type="text"
                   className="input mono"
-                  placeholder="deepseek-flash"
+                  placeholder="default"
                   value={model}
                   onChange={(e) => setModel(e.target.value)}
-                  disabled={!selected}
+                  disabled={!selected || readOnly}
                 />
               </label>
 
@@ -414,12 +670,49 @@ export function TeamPage() {
                   <Switch
                     checked={thinking}
                     onChange={setThinking}
-                    disabled={!selected}
+                    disabled={!selected || readOnly}
                     label="Toggle Thinking Mode"
                   />
                   <span className="text-xs text-muted">{thinking ? 'Aktif' : 'Nonaktif'}</span>
                 </div>
               </div>
+
+              <div className="field-group">
+                <span className="field-label">DM Allowed</span>
+                <div className="flex-row" style={{ height: 36 }}>
+                  <Switch
+                    checked={dmAllowed}
+                    onChange={setDmAllowed}
+                    disabled={!selected || readOnly}
+                    label="Toggle DM Allowed"
+                  />
+                  <span className="text-xs text-muted">{dmAllowed ? 'Ya' : 'Tidak'}</span>
+                </div>
+              </div>
+
+              <label className="field-group" style={{ gridColumn: '1 / -1' }}>
+                <span className="field-label">Routing Keywords (pisahkan koma)</span>
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="kuliah, moodle, tugas, deadline"
+                  value={routingKeywordsText}
+                  onChange={(e) => setRoutingKeywordsText(e.target.value)}
+                  disabled={!selected || readOnly}
+                />
+              </label>
+
+              <label className="field-group" style={{ gridColumn: '1 / -1' }}>
+                <span className="field-label">Allowed MCPs (format: nama:ro, nama:rw)</span>
+                <input
+                  type="text"
+                  className="input mono"
+                  placeholder="sanity:rw, google-calendar:ro"
+                  value={allowedMcpsText}
+                  onChange={(e) => setAllowedMcpsText(e.target.value)}
+                  disabled={!selected || readOnly}
+                />
+              </label>
 
               <label className="field-group" style={{ gridColumn: '1 / -1' }}>
                 <span className="field-label">Character Asset (Virtual Office 2D)</span>
@@ -427,7 +720,7 @@ export function TeamPage() {
                   className="select"
                   value={characterAsset}
                   onChange={(e) => setCharacterAsset(e.target.value)}
-                  disabled={!selected}
+                  disabled={!selected || readOnly}
                 >
                   {CHARACTER_ASSETS.map((asset) => (
                     <option key={asset.id} value={asset.id}>
@@ -449,53 +742,87 @@ export function TeamPage() {
               placeholder="Pilih agen di atas untuk mengedit Persona / SOUL Prompt..."
               value={soulPrompt}
               onChange={(e) => setSoulPrompt(e.target.value)}
-              disabled={!selected}
+              disabled={!selected || readOnly}
             />
           </div>
 
-          <div className="flex-row" style={{ flexWrap: 'wrap', gap: 16 }}>
-            <label className="checkbox-label">
-              <input
-                type="checkbox"
-                checked={tools.terminal}
-                onChange={(e) => setTools((t) => ({ ...t, terminal: e.target.checked }))}
-                disabled={!selected}
-              />
-              <span className="mono text-xs">terminal</span>
-            </label>
-            <label className="checkbox-label">
-              <input
-                type="checkbox"
-                checked={tools.read_file}
-                onChange={(e) => setTools((t) => ({ ...t, read_file: e.target.checked }))}
-                disabled={!selected}
-              />
-              <span className="mono text-xs">read_file</span>
-            </label>
-            <label className="checkbox-label">
-              <input
-                type="checkbox"
-                checked={tools.playwright}
-                onChange={(e) => setTools((t) => ({ ...t, playwright: e.target.checked }))}
-                disabled={!selected}
-              />
-              <span className="mono text-xs">playwright</span>
-            </label>
+          <div className="field-group">
+            <span className="field-label">Invoked By</span>
+            <div className="flex-row" style={{ flexWrap: 'wrap', gap: 16 }}>
+              {(['user', 'lead', 'scheduler'] as const).map((src) => (
+                <label key={src} className="checkbox-label">
+                  <input
+                    type="checkbox"
+                    checked={invokedBy.includes(src)}
+                    onChange={() => toggleInvokedBy(src)}
+                    disabled={!selected || readOnly}
+                  />
+                  <span className="mono text-xs">{src}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="field-group">
+            <span className="field-label">Allowed Tools</span>
+            <div className="flex-row" style={{ flexWrap: 'wrap', gap: 16 }}>
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={tools.terminal}
+                  onChange={(e) => setTools((t) => ({ ...t, terminal: e.target.checked }))}
+                  disabled={!selected || readOnly}
+                />
+                <span className="mono text-xs">terminal</span>
+              </label>
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={tools.read_file}
+                  onChange={(e) => setTools((t) => ({ ...t, read_file: e.target.checked }))}
+                  disabled={!selected || readOnly}
+                />
+                <span className="mono text-xs">read_file</span>
+              </label>
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={tools.playwright}
+                  onChange={(e) => setTools((t) => ({ ...t, playwright: e.target.checked }))}
+                  disabled={!selected || readOnly}
+                />
+                <span className="mono text-xs">playwright</span>
+              </label>
+            </div>
+            <input
+              type="text"
+              className="input mono"
+              style={{ marginTop: 6 }}
+              placeholder="Tool tambahan lain (koma): write_file, web_search"
+              value={extraToolsText}
+              onChange={(e) => setExtraToolsText(e.target.value)}
+              disabled={!selected || readOnly}
+            />
           </div>
 
           <div className="flex-between" style={{ paddingTop: 4 }}>
             <button
               type="button"
               className="soft-btn soft-btn--danger soft-btn--sm"
-              disabled={!selected}
-              onClick={handleDeleteEmployee}
+              disabled={!selected || selected.isLead || readOnly || saving}
+              title={selected?.isLead ? 'Agent Lead tidak bisa dihapus' : 'Hapus agent'}
+              onClick={() => deleteEmployeeWithEtag()}
             >
               <Trash2 size={14} strokeWidth={1.9} />
-              <span>Delete</span>
+              <span>{selected?.isLead ? 'Lead (Protected)' : 'Delete'}</span>
             </button>
-            <button type="submit" className="soft-btn soft-btn--ink" disabled={!selected}>
+            <button
+              type="submit"
+              className="soft-btn soft-btn--ink"
+              disabled={!selected || readOnly || saving}
+            >
               <Save size={15} strokeWidth={2} />
-              <span>Save &amp; Sync SOUL.md</span>
+              <span>{saving ? 'Saving...' : 'Save & Sync SOUL.md'}</span>
             </button>
           </div>
         </form>
@@ -505,14 +832,15 @@ export function TeamPage() {
       <section className="fluid-sheet">
         <div className="sheet-head">
           <h2 className="sheet-title">Skill Manager</h2>
-          <button
-            type="button"
+          <a
+            href="/api/skills/export-all"
+            download="hermes-skills.zip"
             className="soft-btn soft-btn--sm"
-            onClick={() => showToast(`Mengekspor ${state.skills.length} skills ke hermes-skills.zip`)}
+            style={{ textDecoration: 'none' }}
           >
             <Download size={13} strokeWidth={2} />
             <span>Export All</span>
-          </button>
+          </a>
         </div>
 
         <div className="sheet-body">
@@ -520,37 +848,41 @@ export function TeamPage() {
             className={`dropzone ${dragOver ? 'is-dragover' : ''}`}
             onDragOver={(e) => {
               e.preventDefault();
-              setDragOver(true);
+              if (!readOnly) setDragOver(true);
             }}
             onDragLeave={() => setDragOver(false)}
             onDrop={(e) => {
               e.preventDefault();
               setDragOver(false);
+              if (readOnly) return;
               const file = e.dataTransfer?.files?.[0];
-              if (file) installSkillFile(file.name);
+              if (file) installSkillFile(file);
             }}
           >
             <FolderUp size={22} strokeWidth={1.8} color="var(--sky)" />
             <p className="text-sm" style={{ fontWeight: 600 }}>
-              Tarik dan lepas <span className="mono">.zip</span> atau{' '}
+              Tarik dan lepas arsip <span className="mono">.zip</span> berisi{' '}
               <span className="mono">SKILL.md</span>
             </p>
+            <span className="text-xs text-muted">Skill baru otomatis berstatus OFF demi keamanan</span>
             <input
               ref={skillInputRef}
               type="file"
-              accept=".zip,.md"
+              accept=".zip"
               hidden
+              disabled={readOnly || uploadingSkill}
               onChange={(e) => {
                 const file = e.target.files?.[0];
-                if (file) installSkillFile(file.name);
+                if (file) installSkillFile(file);
               }}
             />
             <button
               type="button"
               className="soft-btn soft-btn--ink soft-btn--sm"
+              disabled={readOnly || uploadingSkill}
               onClick={() => skillInputRef.current?.click()}
             >
-              Browse File
+              {uploadingSkill ? 'Mengimpor...' : 'Browse .zip'}
             </button>
           </div>
 
@@ -565,46 +897,64 @@ export function TeamPage() {
             </div>
 
             <div className="skill-list">
-              {state.skills.map((skill) => (
-                <div key={skill.id} className="skill-row">
-                  <div className="flex-row">
-                    <span
-                      className={`dot ${skill.enabled ? 'dot--mint' : 'dot--danger'}`}
-                      aria-hidden="true"
-                    />
-                    <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>{skill.name}</span>
+              {state.skills.length === 0 ? (
+                <p className="text-xs text-muted">Belum ada skill terpasang.</p>
+              ) : (
+                state.skills.map((skill) => (
+                  <div key={skill.id} className="skill-row">
+                    <div className="flex-row">
+                      <span
+                        className={`dot ${skill.enabled ? 'dot--mint' : 'dot--danger'}`}
+                        aria-hidden="true"
+                      />
+                      <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>{skill.name}</span>
+                    </div>
+                    <div className="flex-row">
+                      <a
+                        href={`/api/skills/${encodeURIComponent(skill.id)}/export`}
+                        download={`${skill.name}.zip`}
+                        className="soft-btn soft-btn--sm"
+                        style={{ background: 'var(--sheet)', textDecoration: 'none' }}
+                        title={`Export ${skill.name}.zip`}
+                      >
+                        <Download size={13} strokeWidth={1.9} />
+                        <span>.zip</span>
+                      </a>
+                      <Switch
+                        checked={skill.enabled}
+                        disabled={readOnly}
+                        label={`Toggle skill ${skill.name}`}
+                        onChange={(next) => handleToggleSkill(skill.id, next)}
+                      />
+                    </div>
                   </div>
-                  <div className="flex-row">
-                    <button
-                      type="button"
-                      className="soft-btn soft-btn--sm"
-                      style={{ background: 'var(--sheet)' }}
-                      onClick={() => showToast(`Mengekspor ${skill.name}.zip`)}
-                      title={`Export ${skill.name}.zip`}
-                    >
-                      <Download size={13} strokeWidth={1.9} />
-                      <span>.zip</span>
-                    </button>
-                    <Switch
-                      checked={skill.enabled}
-                      label={`Toggle skill ${skill.name}`}
-                      onChange={(next) => {
-                        setState((prev) => ({
-                          ...prev,
-                          skills: prev.skills.map((s) =>
-                            s.id === skill.id ? { ...s, enabled: next } : s
-                          ),
-                        }));
-                        addActivityLog(`[Skills] ${skill.name} -> ${next ? 'ON' : 'OFF'}`);
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </div>
       </section>
+
+      <ConflictDialog
+        open={Boolean(conflict)}
+        fileName="ui-teams.json"
+        localContent={conflict?.localJson || ''}
+        latestContent={conflict?.latestJson || ''}
+        onClose={() => setConflict(null)}
+        onReloadLatest={async () => {
+          await refreshAgents();
+          setConflict(null);
+          showToast('Daftar agent terbaru dari server dimuat ulang.');
+        }}
+        onForceOverwrite={async () => {
+          if (!conflict) return;
+          if (conflict.action === 'save') {
+            await saveProfileWithEtag(conflict.latestEtag);
+          } else {
+            await deleteEmployeeWithEtag(conflict.latestEtag);
+          }
+        }}
+      />
     </div>
   );
 }

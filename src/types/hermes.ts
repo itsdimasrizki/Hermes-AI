@@ -7,12 +7,25 @@ export type MemoryViewMode = 'preview' | 'edit';
 export interface ChatSession {
   id: string;
   title: string;
+  kind?: string;
+  agentId?: string | null;
+}
+
+export interface InlinePendingAction {
+  actionId: string;
+  kind: string;
+  summary: string;
+  expiresAt: string;
+  resolved?: 'approved' | 'rejected';
 }
 
 export interface ChatMessage {
+  id?: string;
   sender: string;
-  role: 'user' | 'agent';
+  role: 'user' | 'agent' | 'system';
   text: string;
+  kind?: 'text' | 'delegation' | 'pending_action' | 'error';
+  pendingAction?: InlinePendingAction;
 }
 
 export interface ActivityLogEntry {
@@ -26,8 +39,14 @@ export interface EmployeeTools {
   playwright: boolean;
 }
 
+export interface McpPermission {
+  name: string;
+  mode: 'ro' | 'rw';
+}
+
 export interface Employee {
   id: string;
+  isLead: boolean;
   shortName: string;
   name: string;
   handle: string;
@@ -38,6 +57,11 @@ export interface Employee {
   accentColor: string;
   soulPrompt: string;
   tools: EmployeeTools;
+  allowedTools: string[];
+  allowedMcps: McpPermission[];
+  routingKeywords: string[];
+  invokedBy: string[];
+  dmAllowed: boolean;
   status: string;
   room: string;
   currentActivity: string;
@@ -56,6 +80,14 @@ export interface VaultNote {
   date?: string;
   lastSynced: string;
   content: string;
+  loaded?: boolean;
+  etag?: string | null;
+  isSyncConflict?: boolean;
+}
+
+export interface VaultGraphData {
+  nodes: Array<{ id: string; title: string; tags: string[] }>;
+  links: Array<{ source: string; target: string }>;
 }
 
 export interface RateLimitItem {
@@ -71,13 +103,15 @@ export interface TokenBurnRow {
   handle: string;
   percent: number;
   tokens: number;
+  costUsd: number;
+  calls: number;
   colorClass: string;
 }
 
 export interface EnvKeyItem {
   key: string;
-  value: string;
-  visible: boolean;
+  maskedValue: string;
+  isSet: boolean;
 }
 
 export interface McpIntegration {
@@ -86,10 +120,13 @@ export interface McpIntegration {
   transport: string;
   status: string;
   enabled: boolean;
+  lazy: boolean;
+  idleTimeoutSeconds: number;
   actionLabel: string;
 }
 
 export interface SystemService {
+  id: string;
   name: string;
   status: string;
 }
@@ -144,12 +181,10 @@ export interface HermesState {
   activeNotePath: string;
   expandedFolders: Record<string, boolean>;
   vaultNotes: Record<string, VaultNote>;
+  vaultGraph: VaultGraphData;
 
   apiUsage: {
-    deepseekBalance: number;
-    deepseekCap: number;
-    openrouterBalance: number;
-    extraCreditIdr: number;
+    date: string;
     rateLimits: RateLimitItem[];
     tokenBurn: TokenBurnRow[];
     estimatedCostUsd: number;
@@ -160,5 +195,8 @@ export interface HermesState {
     mcpIntegrations: McpIntegration[];
     vps: VpsMetrics;
     services: SystemService[];
+    soulManual: string;
+    soulRoster: string;
+    configYaml: string;
   };
 }
