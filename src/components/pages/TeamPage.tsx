@@ -63,6 +63,8 @@ export function TeamPage() {
 
   const ppInputRef = useRef<HTMLInputElement | null>(null);
   const skillInputRef = useRef<HTMLInputElement | null>(null);
+  const benchRef = useRef<HTMLFormElement | null>(null);
+  const [creatingNew, setCreatingNew] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingSkill, setUploadingSkill] = useState(false);
@@ -95,6 +97,7 @@ export function TeamPage() {
 
   useEffect(() => {
     if (selected) {
+      setCreatingNew(false);
       setName(selected.name);
       setHandle(selected.handle);
       setRole(selected.role);
@@ -109,11 +112,11 @@ export function TeamPage() {
       setAllowedMcpsText(formatMcpsInput(selected.allowedMcps || []));
       setInvokedBy(selected.invokedBy?.length ? [...selected.invokedBy] : ['lead', 'user']);
       setDmAllowed(Boolean(selected.dmAllowed));
-    } else {
+    } else if (!creatingNew) {
       setName('');
       setHandle('');
       setRole('');
-      setModel('');
+      setModel('default');
       setThinking(false);
       setCharacterAsset('stick-default');
       setSoulPrompt('');
@@ -124,7 +127,7 @@ export function TeamPage() {
       setInvokedBy(['lead', 'user']);
       setDmAllowed(true);
     }
-  }, [selected]);
+  }, [selected, creatingNew]);
 
   const buildUpdatePayload = () => {
     if (!selected) return null;
@@ -167,33 +170,71 @@ export function TeamPage() {
     };
   };
 
-  const handleAddEmployee = async () => {
+  const handleAddEmployee = () => {
     if (readOnly || saving) return;
+    const idx = state.employees.length + 1;
+    setState((prev) => ({ ...prev, selectedEmployeeId: null }));
+    setCreatingNew(true);
+    setName(`Agent ${idx}`);
+    setHandle(`@Agent${idx}`);
+    setRole('Custom Specialist');
+    setModel('default');
+    setThinking(false);
+    setCharacterAsset('stick-default');
+    setSoulPrompt('Bantu menyelesaikan tugas workspace secara ringkas dan akurat.');
+    setTools({ terminal: false, read_file: true, playwright: false });
+    setExtraToolsText('');
+    setRoutingKeywordsText('');
+    setAllowedMcpsText('');
+    setInvokedBy(['lead', 'user']);
+    setDmAllowed(true);
+    setTimeout(() => benchRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+  };
+
+  const createNewEmployee = async () => {
+    if (readOnly || saving) return;
+    if (!name.trim()) {
+      showToast('Nama agent wajib diisi');
+      return;
+    }
     setSaving(true);
     try {
-      const idx = state.employees.length + 1;
+      const rawHandle = handle.trim();
+      const formattedHandle = rawHandle
+        ? (rawHandle.startsWith('@') ? rawHandle : `@${rawHandle}`)
+        : `@${name.trim().replace(/\s+/g, '')}`;
+      const mergedTools: string[] = [];
+      if (tools.terminal) mergedTools.push('terminal');
+      if (tools.read_file) mergedTools.push('read_file');
+      if (tools.playwright) mergedTools.push('playwright');
+      extraToolsText
+        .split(',')
+        .map((s) => s.trim())
+        .filter((s) => s && !mergedTools.includes(s))
+        .forEach((s) => mergedTools.push(s));
       const suffix = String(Date.now()).slice(-4);
-      const shortName = `Agent${idx}`;
+      const slug = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'custom';
       const accentColor = AGENT_ACCENTS[state.employees.length % AGENT_ACCENTS.length];
       const payload = {
-        id: `agent-custom-${suffix}`,
-        name: `New Agent ${idx}`,
-        handle: `@${shortName}_${suffix}`,
-        role: 'Custom Specialist',
-        model: 'default',
-        thinking_mode: false,
+        id: `agent-${slug}-${suffix}`,
+        name: name.trim(),
+        handle: formattedHandle,
+        role: role.trim() || 'Custom Specialist',
+        model: model.trim() || 'default',
+        thinking_mode: thinking,
         badge_color: accentColor,
-        persona_prompt: 'Bantu menyelesaikan tugas workspace secara ringkas dan akurat.',
-        allowed_tools: ['read_file'],
-        allowed_mcps: [],
-        routing_keywords: [],
-        invoked_by: ['lead', 'user'],
-        dm_allowed: true,
+        persona_prompt: soulPrompt,
+        allowed_tools: mergedTools,
+        allowed_mcps: parseMcpsInput(allowedMcpsText),
+        routing_keywords: routingKeywordsText.split(',').map((s) => s.trim()).filter(Boolean),
+        invoked_by: invokedBy.length > 0 ? invokedBy : ['lead'],
+        dm_allowed: dmAllowed,
       };
       const res = await apiRequest<{ id: string; handle: string }>('/api/agents', {
         method: 'POST',
         body: payload,
       });
+      setCreatingNew(false);
       await Promise.all([refreshAgents(), refreshConfigFiles()]);
       setState((prev) => ({ ...prev, selectedEmployeeId: res.data.id }));
       addActivityLog(`[Team] Added employee ${res.data.handle}`);
@@ -298,7 +339,11 @@ export function TeamPage() {
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
-    saveProfileWithEtag();
+    if (creatingNew) {
+      createNewEmployee();
+    } else {
+      saveProfileWithEtag();
+    }
   };
 
   const deleteEmployeeWithEtag = async (overrideEtag?: string | null) => {
@@ -560,12 +605,18 @@ export function TeamPage() {
 
         {/* Always-Visible Edit Profile Bench (muted when no agent selected) */}
         <form
-          className={`profile-bench ${selected ? '' : 'is-disabled'}`}
+          ref={benchRef}
+          className={`profile-bench ${selected || creatingNew ? '' : 'is-disabled'}`}
           onSubmit={handleSaveProfile}
         >
           <div className="flex-between">
             <h3 className="sheet-title" style={{ fontSize: '0.95rem' }}>
-              {selected ? (
+              {creatingNew ? (
+                <>
+                  <span>Add New Employee</span>
+                  <span className="tag tag--mint">Baru</span>
+                </>
+              ) : selected ? (
                 <>
                   <span>Edit Profile</span>
                   <span className="tag tag--coral">{selected.handle}</span>
@@ -574,16 +625,19 @@ export function TeamPage() {
               ) : (
                 <>
                   <span>Edit Profile</span>
-                  <span className="sheet-sub">Pilih agen di atas untuk mengedit</span>
+                  <span className="sheet-sub">Pilih agen di atas atau klik Add Employee</span>
                 </>
               )}
             </h3>
-            {selected && (
+            {(selected || creatingNew) && (
               <button
                 type="button"
                 className="circle-btn circle-btn--sm circle-btn--ghost"
-                aria-label="Deselect Agent"
-                onClick={() => setState((prev) => ({ ...prev, selectedEmployeeId: null }))}
+                aria-label="Close Form"
+                onClick={() => {
+                  setCreatingNew(false);
+                  setState((prev) => ({ ...prev, selectedEmployeeId: null }));
+                }}
               >
                 <X size={15} strokeWidth={2} />
               </button>
@@ -598,7 +652,7 @@ export function TeamPage() {
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 hidden
-                disabled={!selected || readOnly}
+                disabled={!(selected || creatingNew) || readOnly}
                 onChange={(e) => {
                   const file = e.target.files?.[0];
                   if (file) handleUploadPp(file);
@@ -608,7 +662,7 @@ export function TeamPage() {
                 type="button"
                 className="soft-btn soft-btn--sm"
                 style={{ background: selected ? 'var(--sheet)' : undefined }}
-                disabled={!selected || readOnly}
+                disabled={!(selected || creatingNew) || readOnly}
                 onClick={() => ppInputRef.current?.click()}
               >
                 <Upload size={13} strokeWidth={1.9} />
@@ -625,7 +679,7 @@ export function TeamPage() {
                   placeholder="Pilih agen..."
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  disabled={!selected || readOnly}
+                  disabled={!(selected || creatingNew) || readOnly}
                 />
               </label>
 
@@ -637,7 +691,7 @@ export function TeamPage() {
                   placeholder="@Agent"
                   value={handle}
                   onChange={(e) => setHandle(e.target.value)}
-                  disabled={!selected || readOnly}
+                  disabled={!(selected || creatingNew) || readOnly}
                 />
               </label>
 
@@ -649,7 +703,7 @@ export function TeamPage() {
                   placeholder="Specialist"
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
-                  disabled={!selected || readOnly}
+                  disabled={!(selected || creatingNew) || readOnly}
                 />
               </label>
 
@@ -660,7 +714,7 @@ export function TeamPage() {
                     type="button"
                     className="text-xs"
                     style={{ background: 'none', border: 'none', color: 'var(--sky-ink)', cursor: 'pointer', padding: 0, fontWeight: 600 }}
-                    disabled={!selected || readOnly}
+                    disabled={!(selected || creatingNew) || readOnly}
                     onClick={() => setTeamModelMode((m) => (m === 'dropdown' ? 'manual' : 'dropdown'))}
                   >
                     {teamModelMode === 'dropdown' ? 'Ketik Manual' : 'Pakai Dropdown'}
@@ -677,7 +731,7 @@ export function TeamPage() {
                         setModel(e.target.value);
                       }
                     }}
-                    disabled={!selected || readOnly}
+                    disabled={!(selected || creatingNew) || readOnly}
                   >
                     <option value="default">default (ikut Model Default .env)</option>
                     <option value="escalation">escalation (ikut Model Escalation .env)</option>
@@ -696,7 +750,7 @@ export function TeamPage() {
                     placeholder="default"
                     value={model}
                     onChange={(e) => setModel(e.target.value)}
-                    disabled={!selected || readOnly}
+                    disabled={!(selected || creatingNew) || readOnly}
                   />
                 )}
               </label>
@@ -707,7 +761,7 @@ export function TeamPage() {
                   <Switch
                     checked={thinking}
                     onChange={setThinking}
-                    disabled={!selected || readOnly}
+                    disabled={!(selected || creatingNew) || readOnly}
                     label="Toggle Thinking Mode"
                   />
                   <span className="text-xs text-muted">{thinking ? 'Aktif' : 'Nonaktif'}</span>
@@ -720,7 +774,7 @@ export function TeamPage() {
                   <Switch
                     checked={dmAllowed}
                     onChange={setDmAllowed}
-                    disabled={!selected || readOnly}
+                    disabled={!(selected || creatingNew) || readOnly}
                     label="Toggle DM Allowed"
                   />
                   <span className="text-xs text-muted">{dmAllowed ? 'Ya' : 'Tidak'}</span>
@@ -735,7 +789,7 @@ export function TeamPage() {
                   placeholder="kuliah, moodle, tugas, deadline"
                   value={routingKeywordsText}
                   onChange={(e) => setRoutingKeywordsText(e.target.value)}
-                  disabled={!selected || readOnly}
+                  disabled={!(selected || creatingNew) || readOnly}
                 />
               </label>
 
@@ -747,7 +801,7 @@ export function TeamPage() {
                   placeholder="sanity:rw, google-calendar:ro"
                   value={allowedMcpsText}
                   onChange={(e) => setAllowedMcpsText(e.target.value)}
-                  disabled={!selected || readOnly}
+                  disabled={!(selected || creatingNew) || readOnly}
                 />
               </label>
 
@@ -757,7 +811,7 @@ export function TeamPage() {
                   className="select"
                   value={characterAsset}
                   onChange={(e) => setCharacterAsset(e.target.value)}
-                  disabled={!selected || readOnly}
+                  disabled={!(selected || creatingNew) || readOnly}
                 >
                   {CHARACTER_ASSETS.map((asset) => (
                     <option key={asset.id} value={asset.id}>
@@ -779,7 +833,7 @@ export function TeamPage() {
               placeholder="Pilih agen di atas untuk mengedit Persona / SOUL Prompt..."
               value={soulPrompt}
               onChange={(e) => setSoulPrompt(e.target.value)}
-              disabled={!selected || readOnly}
+              disabled={!(selected || creatingNew) || readOnly}
             />
           </div>
 
@@ -792,7 +846,7 @@ export function TeamPage() {
                     type="checkbox"
                     checked={invokedBy.includes(src)}
                     onChange={() => toggleInvokedBy(src)}
-                    disabled={!selected || readOnly}
+                    disabled={!(selected || creatingNew) || readOnly}
                   />
                   <span className="mono text-xs">{src}</span>
                 </label>
@@ -808,7 +862,7 @@ export function TeamPage() {
                   type="checkbox"
                   checked={tools.terminal}
                   onChange={(e) => setTools((t) => ({ ...t, terminal: e.target.checked }))}
-                  disabled={!selected || readOnly}
+                  disabled={!(selected || creatingNew) || readOnly}
                 />
                 <span className="mono text-xs">terminal</span>
               </label>
@@ -817,7 +871,7 @@ export function TeamPage() {
                   type="checkbox"
                   checked={tools.read_file}
                   onChange={(e) => setTools((t) => ({ ...t, read_file: e.target.checked }))}
-                  disabled={!selected || readOnly}
+                  disabled={!(selected || creatingNew) || readOnly}
                 />
                 <span className="mono text-xs">read_file</span>
               </label>
@@ -826,7 +880,7 @@ export function TeamPage() {
                   type="checkbox"
                   checked={tools.playwright}
                   onChange={(e) => setTools((t) => ({ ...t, playwright: e.target.checked }))}
-                  disabled={!selected || readOnly}
+                  disabled={!(selected || creatingNew) || readOnly}
                 />
                 <span className="mono text-xs">playwright</span>
               </label>
@@ -838,7 +892,7 @@ export function TeamPage() {
               placeholder="Tool tambahan lain (koma): write_file, web_search"
               value={extraToolsText}
               onChange={(e) => setExtraToolsText(e.target.value)}
-              disabled={!selected || readOnly}
+              disabled={!(selected || creatingNew) || readOnly}
             />
           </div>
 
@@ -856,10 +910,10 @@ export function TeamPage() {
             <button
               type="submit"
               className="soft-btn soft-btn--ink"
-              disabled={!selected || readOnly || saving}
+              disabled={!(selected || creatingNew) || readOnly || saving}
             >
               <Save size={15} strokeWidth={2} />
-              <span>{saving ? 'Saving...' : 'Save & Sync SOUL.md'}</span>
+              <span>{saving ? 'Saving...' : creatingNew ? 'Create Agent & Sync SOUL.md' : 'Save & Sync SOUL.md'}</span>
             </button>
           </div>
         </form>
