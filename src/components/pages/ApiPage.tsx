@@ -212,7 +212,7 @@ export function ApiPage() {
             </div>
           </section>
 
-          <section className="fluid-sheet">
+          <section className="fluid-sheet" style={{ flexShrink: 0 }}>
             <div className="sheet-head">
               <h2 className="sheet-title">
                 <Cpu size={15} strokeWidth={2} color="var(--sky)" />
@@ -221,8 +221,8 @@ export function ApiPage() {
               <span className="tag tag--soft">config.yaml + .env</span>
             </div>
 
-            <form onSubmit={handleSaveModels} className="sheet-body">
-              <div className="grid-2col grid-2col--equal" style={{ gap: 10 }}>
+            <form onSubmit={handleSaveModels} className="sheet-body" style={{ flex: 'none' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                 <label className="field-group">
                   <span className="field-label">
                     LLM Provider {envMap.get('HERMES_LLM_PROVIDER')?.isSet ? `(${envMap.get('HERMES_LLM_PROVIDER')?.maskedValue})` : '(belum diisi)'}
@@ -293,7 +293,7 @@ export function ApiPage() {
             </form>
           </section>
 
-          <section className="fluid-sheet">
+          <section className="fluid-sheet" style={{ flexShrink: 0 }}>
             <div className="sheet-head">
               <h2 className="sheet-title">
                 <Lock size={15} strokeWidth={2} color="var(--coral)" />
