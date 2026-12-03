@@ -194,6 +194,7 @@ export interface HermesState {
   memorySearch: string;
   activeNotePath: string;
   expandedFolders: Record<string, boolean>;
+  vaultFolders: string[];
   vaultNotes: Record<string, VaultNote>;
   vaultGraph: VaultGraphData;
 
@@ -203,6 +204,9 @@ export interface HermesState {
     tokenBurn: TokenBurnRow[];
     estimatedCostUsd: number;
     envKeys: EnvKeyItem[];
+    liveModels: string[];
+    liveModelsProvider: string;
+    liveModelsError: string | null;
   };
 
   system: {

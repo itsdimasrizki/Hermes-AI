@@ -19,6 +19,7 @@ import {
   RefreshCw,
   Upload,
   Download,
+  FolderPlus,
 } from 'lucide-react';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { apiRequest, ETagConflictError } from '@/lib/apiClient';
@@ -138,6 +139,8 @@ export function MemoryPage() {
   const [loadingNote, setLoadingNote] = useState(false);
   const [newNotePath, setNewNotePath] = useState('');
   const [showNewInput, setShowNewInput] = useState(false);
+  const [showFolderInput, setShowFolderInput] = useState(false);
+  const [newFolderName, setNewFolderName] = useState('');
   const [uploadingVault, setUploadingVault] = useState(false);
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -188,13 +191,19 @@ export function MemoryPage() {
   // Merge standard folders + any dynamic top-level folders from actual vault files
   const allFolders = useMemo(() => {
     const map = new Map(BASE_FOLDERS.map((f) => [f.key, f.label]));
+    (state.vaultFolders || []).forEach((folderPath) => {
+      const top = folderPath.split('/')[0];
+      if (top && !map.has(top)) {
+        map.set(top, top);
+      }
+    });
     Object.values(state.vaultNotes).forEach((note) => {
       if (note.folder && !map.has(note.folder)) {
         map.set(note.folder, note.folder);
       }
     });
     return Array.from(map.entries()).map(([key, label]) => ({ key, label }));
-  }, [state.vaultNotes]);
+  }, [state.vaultFolders, state.vaultNotes]);
 
   const handleSaveNote = async (overrideEtag?: string | null) => {
     if (!activePath || vaultReadOnly) return;
@@ -335,6 +344,37 @@ export function MemoryPage() {
     } finally {
       setUploadingVault(false);
       if (uploadInputRef.current) uploadInputRef.current.value = '';
+    }
+  };
+
+  const handleCreateFolder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (vaultReadOnly) return;
+    const raw = newFolderName.trim().replace(/^\/+|\/+$/g, '');
+    if (!raw) return;
+    try {
+      const res = await apiRequest<{ path: string; created: boolean }>('/api/memory/folder', {
+        method: 'POST',
+        body: { path: raw },
+      });
+      const createdPath = res.data.path;
+      const topFolder = createdPath.split('/')[0];
+      setState((prev) => ({
+        ...prev,
+        memoryTab: 'tree',
+        expandedFolders: {
+          ...prev.expandedFolders,
+          'obsidian-vault': true,
+          [topFolder]: true,
+        },
+      }));
+      await refreshMemory();
+      setNewFolderName('');
+      setShowFolderInput(false);
+      addActivityLog(`[Memory] Created folder ${createdPath}`);
+      showToast(`Folder dibuat: ${createdPath}`);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Gagal membuat folder');
     }
   };
 
@@ -488,6 +528,19 @@ export function MemoryPage() {
               <Plus size={13} strokeWidth={2.2} />
               <span>Baru</span>
             </button>
+            <button
+              type="button"
+              className="soft-btn soft-btn--sm"
+              disabled={vaultReadOnly}
+              onClick={() => {
+                setShowFolderInput((v) => !v);
+                setShowNewInput(false);
+              }}
+              title="Buat folder baru di bawah obsidian-vault"
+            >
+              <FolderPlus size={13} strokeWidth={2} />
+              <span>Folder</span>
+            </button>
             <input
               ref={uploadInputRef}
               type="file"
@@ -514,6 +567,25 @@ export function MemoryPage() {
         </div>
 
         <div className="sheet-body" style={{ flex: 1 }}>
+          {showFolderInput && (
+            <form onSubmit={handleCreateFolder} className="flex-row" style={{ gap: 6 }}>
+              <input
+                type="text"
+                className="input mono"
+                placeholder="Nama folder (mis. 04-Archive)"
+                value={newFolderName}
+                onChange={(e) => setNewFolderName(e.target.value)}
+                disabled={vaultReadOnly}
+              />
+              <button
+                type="submit"
+                className="soft-btn soft-btn--ink soft-btn--sm"
+                disabled={vaultReadOnly || !newFolderName.trim()}
+              >
+                Buat Folder
+              </button>
+            </form>
+          )}
           {showNewInput && (
             <form onSubmit={handleCreateNewNote} className="flex-row" style={{ gap: 6 }}>
               <input

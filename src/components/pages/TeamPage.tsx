@@ -75,6 +75,7 @@ export function TeamPage() {
   const [handle, setHandle] = useState('');
   const [role, setRole] = useState('');
   const [model, setModel] = useState('');
+  const [teamModelMode, setTeamModelMode] = useState<'dropdown' | 'manual'>('dropdown');
   const [thinking, setThinking] = useState(false);
   const [characterAsset, setCharacterAsset] = useState('stick-default');
   const [soulPrompt, setSoulPrompt] = useState('');
@@ -653,15 +654,51 @@ export function TeamPage() {
               </label>
 
               <label className="field-group">
-                <span className="field-label">Model</span>
-                <input
-                  type="text"
-                  className="input mono"
-                  placeholder="default"
-                  value={model}
-                  onChange={(e) => setModel(e.target.value)}
-                  disabled={!selected || readOnly}
-                />
+                <div className="flex-between" style={{ gap: 6 }}>
+                  <span className="field-label">Model</span>
+                  <button
+                    type="button"
+                    className="text-xs"
+                    style={{ background: 'none', border: 'none', color: 'var(--sky-ink)', cursor: 'pointer', padding: 0, fontWeight: 600 }}
+                    disabled={!selected || readOnly}
+                    onClick={() => setTeamModelMode((m) => (m === 'dropdown' ? 'manual' : 'dropdown'))}
+                  >
+                    {teamModelMode === 'dropdown' ? 'Ketik Manual' : 'Pakai Dropdown'}
+                  </button>
+                </div>
+                {teamModelMode === 'dropdown' ? (
+                  <select
+                    className="select mono"
+                    value={model}
+                    onChange={(e) => {
+                      if (e.target.value === '__manual__') {
+                        setTeamModelMode('manual');
+                      } else {
+                        setModel(e.target.value);
+                      }
+                    }}
+                    disabled={!selected || readOnly}
+                  >
+                    <option value="default">default (ikut Model Default .env)</option>
+                    <option value="escalation">escalation (ikut Model Escalation .env)</option>
+                    {state.apiUsage.liveModels.map((m) => (
+                      <option key={m} value={m}>{m}</option>
+                    ))}
+                    {model && model !== 'default' && model !== 'escalation' && !state.apiUsage.liveModels.includes(model) && (
+                      <option value={model}>{model} (saat ini)</option>
+                    )}
+                    <option value="__manual__">Ketik manual...</option>
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    className="input mono"
+                    placeholder="default"
+                    value={model}
+                    onChange={(e) => setModel(e.target.value)}
+                    disabled={!selected || readOnly}
+                  />
+                )}
               </label>
 
               <div className="field-group">

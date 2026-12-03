@@ -92,6 +92,7 @@ const INITIAL_STATE: HermesState = {
     '02-Projects': true,
     '03-Knowledge': true,
   },
+  vaultFolders: [],
   vaultNotes: {},
   vaultGraph: { nodes: [], links: [] },
 
@@ -101,6 +102,9 @@ const INITIAL_STATE: HermesState = {
     tokenBurn: [],
     estimatedCostUsd: 0,
     envKeys: [],
+    liveModels: [],
+    liveModelsProvider: '',
+    liveModelsError: null,
   },
 
   system: {
@@ -137,6 +141,20 @@ export function maskSecret(value: string): string {
   if (value.includes('...') || value.includes('*')) return value;
   if (value.length <= 8) return '********';
   return `${value.slice(0, 4)}****${value.slice(-4)}`;
+}
+
+function extractFolderPaths(items: any[]): string[] {
+  const folders: string[] = [];
+  const walk = (nodes: any[]) => {
+    for (const n of nodes || []) {
+      if (n.type === 'dir') {
+        folders.push(n.path);
+        walk(n.children || []);
+      }
+    }
+  };
+  walk(items);
+  return folders;
 }
 
 function flattenTreeToNotes(items: any[], prevNotes: Record<string, VaultNote>): Record<string, VaultNote> {
@@ -209,6 +227,7 @@ interface WorkspaceContextValue {
   refreshMemory: () => Promise<void>;
   openVaultFile: (relPath: string) => Promise<VaultNote | null>;
   refreshUsage: (refresh?: number) => Promise<void>;
+  refreshModels: (refresh?: number) => Promise<void>;
   refreshMcp: () => Promise<void>;
   refreshConfigFiles: () => Promise<void>;
 }
@@ -467,12 +486,14 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       ]);
       let firstPath = '';
       setState((prev) => {
+        const folders = extractFolderPaths(treeRes.data.items || []);
         const notes = flattenTreeToNotes(treeRes.data.items || [], prev.vaultNotes);
         const paths = Object.keys(notes);
         const active = prev.activeNotePath && notes[prev.activeNotePath] ? prev.activeNotePath : paths[0] || '';
         firstPath = active;
         return {
           ...prev,
+          vaultFolders: folders,
           vaultNotes: notes,
           activeNotePath: active,
           vaultGraph: {
@@ -488,6 +509,25 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
   }, [openVaultFile]);
+
+  const refreshModels = useCallback(async (refresh = 0) => {
+    try {
+      const res = await apiRequest<{ provider: string; models: string[]; error?: string }>(
+        `/api/usage/models?refresh=${refresh}`
+      );
+      setState((prev) => ({
+        ...prev,
+        apiUsage: {
+          ...prev.apiUsage,
+          liveModels: res.data.models || [],
+          liveModelsProvider: res.data.provider || '',
+          liveModelsError: res.data.error || null,
+        },
+      }));
+    } catch {
+      // ignore if offline
+    }
+  }, []);
 
   const refreshUsage = useCallback(async (refresh = 0) => {
     try {
@@ -532,6 +572,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setState((prev) => ({
         ...prev,
         apiUsage: {
+          ...prev.apiUsage,
           date: sumRes.data.date || '',
           rateLimits,
           tokenBurn,
@@ -620,6 +661,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     refreshSkills();
     refreshMemory();
     refreshUsage(0);
+    refreshModels(0);
     refreshMcp();
     refreshConfigFiles();
 
@@ -632,6 +674,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     refreshSkills,
     refreshMemory,
     refreshUsage,
+    refreshModels,
     refreshMcp,
     refreshConfigFiles,
   ]);
@@ -724,6 +767,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         refreshMemory,
         openVaultFile,
         refreshUsage,
+        refreshModels,
         refreshMcp,
         refreshConfigFiles,
       }}

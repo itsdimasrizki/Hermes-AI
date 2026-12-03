@@ -24,6 +24,7 @@ export function ApiPage() {
     etags,
     openConfirmModal,
     refreshUsage,
+    refreshModels,
   } = useWorkspace();
   const { apiUsage } = state;
 
@@ -35,6 +36,8 @@ export function ApiPage() {
   const [modelDefault, setModelDefault] = useState('');
   const [modelEscalation, setModelEscalation] = useState('');
   const [openaiBaseUrl, setOpenaiBaseUrl] = useState('');
+  const [modelInputMode, setModelInputMode] = useState<'dropdown' | 'manual'>('dropdown');
+  const [refreshingModels, setRefreshingModels] = useState(false);
 
   const costIdr = apiUsage.estimatedCostUsd * 16000;
   const totalTokensToday = apiUsage.tokenBurn.reduce((sum, r) => sum + r.tokens, 0);
@@ -218,7 +221,38 @@ export function ApiPage() {
                 <Cpu size={15} strokeWidth={2} color="var(--sky)" />
                 <span>Model &amp; Provider Defaults</span>
               </h2>
-              <span className="tag tag--soft">config.yaml + .env</span>
+              <div className="flex-row" style={{ gap: 6 }}>
+                <div className="segmented" role="group" aria-label="Mode pilih model">
+                  <button
+                    type="button"
+                    className={`segmented-item ${modelInputMode === 'dropdown' ? 'is-active' : ''}`}
+                    onClick={() => setModelInputMode('dropdown')}
+                  >
+                    <span>Dropdown</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`segmented-item ${modelInputMode === 'manual' ? 'is-active' : ''}`}
+                    onClick={() => setModelInputMode('manual')}
+                  >
+                    <span>Manual</span>
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className="soft-btn soft-btn--sm"
+                  disabled={refreshingModels}
+                  title="Ambil daftar model aktif terbaru dari provider"
+                  onClick={async () => {
+                    setRefreshingModels(true);
+                    await refreshModels(1);
+                    setRefreshingModels(false);
+                    showToast('Daftar model aktif diperbarui');
+                  }}
+                >
+                  <RefreshCw size={12} className={refreshingModels ? 'spin' : undefined} />
+                </button>
+              </div>
             </div>
 
             <form onSubmit={handleSaveModels} className="sheet-body" style={{ flex: 'none' }}>
@@ -241,28 +275,72 @@ export function ApiPage() {
                   <span className="field-label">
                     Model Default {envMap.get('HERMES_MODEL_DEFAULT')?.isSet ? `(${envMap.get('HERMES_MODEL_DEFAULT')?.maskedValue})` : '(belum diisi)'}
                   </span>
-                  <input
-                    type="text"
-                    className="input mono"
-                    disabled={readOnly}
-                    placeholder="mis. gpt-4o-mini / deepseek-chat"
-                    value={modelDefault}
-                    onChange={(e) => setModelDefault(e.target.value)}
-                  />
+                  {modelInputMode === 'dropdown' && apiUsage.liveModels.length > 0 ? (
+                    <select
+                      className="select mono"
+                      disabled={readOnly}
+                      value={modelDefault}
+                      onChange={(e) => {
+                        if (e.target.value === '__manual__') {
+                          setModelInputMode('manual');
+                          setModelDefault('');
+                        } else {
+                          setModelDefault(e.target.value);
+                        }
+                      }}
+                    >
+                      <option value="">-- Pilih model aktif ({apiUsage.liveModels.length}) --</option>
+                      {apiUsage.liveModels.map((m) => (
+                        <option key={m} value={m}>{m}</option>
+                      ))}
+                      <option value="__manual__">Ketik manual...</option>
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      className="input mono"
+                      disabled={readOnly}
+                      placeholder={modelInputMode === 'dropdown' && apiUsage.liveModels.length === 0 ? 'Provider belum mengembalikan daftar model — ketik manual' : 'mis. deepseek-chat / gpt-4o-mini'}
+                      value={modelDefault}
+                      onChange={(e) => setModelDefault(e.target.value)}
+                    />
+                  )}
                 </label>
 
                 <label className="field-group">
                   <span className="field-label">
                     Model Escalation {envMap.get('HERMES_MODEL_ESCALATION')?.isSet ? `(${envMap.get('HERMES_MODEL_ESCALATION')?.maskedValue})` : '(belum diisi)'}
                   </span>
-                  <input
-                    type="text"
-                    className="input mono"
-                    disabled={readOnly}
-                    placeholder="mis. claude-sonnet-4 / gpt-4o"
-                    value={modelEscalation}
-                    onChange={(e) => setModelEscalation(e.target.value)}
-                  />
+                  {modelInputMode === 'dropdown' && apiUsage.liveModels.length > 0 ? (
+                    <select
+                      className="select mono"
+                      disabled={readOnly}
+                      value={modelEscalation}
+                      onChange={(e) => {
+                        if (e.target.value === '__manual__') {
+                          setModelInputMode('manual');
+                          setModelEscalation('');
+                        } else {
+                          setModelEscalation(e.target.value);
+                        }
+                      }}
+                    >
+                      <option value="">-- Pilih model aktif ({apiUsage.liveModels.length}) --</option>
+                      {apiUsage.liveModels.map((m) => (
+                        <option key={m} value={m}>{m}</option>
+                      ))}
+                      <option value="__manual__">Ketik manual...</option>
+                    </select>
+                  ) : (
+                    <input
+                      type="text"
+                      className="input mono"
+                      disabled={readOnly}
+                      placeholder={modelInputMode === 'dropdown' && apiUsage.liveModels.length === 0 ? 'Provider belum mengembalikan daftar model — ketik manual' : 'mis. deepseek-reasoner / gpt-4o'}
+                      value={modelEscalation}
+                      onChange={(e) => setModelEscalation(e.target.value)}
+                    />
+                  )}
                 </label>
 
                 <label className="field-group">
