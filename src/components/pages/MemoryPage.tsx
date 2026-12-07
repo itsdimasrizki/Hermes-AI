@@ -143,6 +143,15 @@ export function MemoryPage() {
   const [newFolderName, setNewFolderName] = useState('');
   const [uploadingVault, setUploadingVault] = useState(false);
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
+  const [docPreview, setDocPreview] = useState<{
+    path: string;
+    loading: boolean;
+    type: 'table' | 'document' | 'unsupported' | 'error';
+    sheets?: Array<{ name: string; rows: string[][] }>;
+    paragraphs?: string[];
+    error?: string;
+  } | null>(null);
+  const [activeSheetIdx, setActiveSheetIdx] = useState(0);
 
   const now = useMemo(() => new Date(), []);
   const [calYear, setCalYear] = useState(now.getFullYear());
@@ -204,6 +213,41 @@ export function MemoryPage() {
     });
     return Array.from(map.entries()).map(([key, label]) => ({ key, label }));
   }, [state.vaultFolders, state.vaultNotes]);
+
+  useEffect(() => {
+    const lower = activePath.toLowerCase();
+    if (!activePath || !/\.(csv|docx|xlsx|pptx)$/i.test(lower)) {
+      setDocPreview(null);
+      return;
+    }
+    let cancelled = false;
+    setActiveSheetIdx(0);
+    setDocPreview({ path: activePath, loading: true, type: 'unsupported' });
+    apiRequest<{
+      type: 'table' | 'document' | 'unsupported' | 'error';
+      sheets?: Array<{ name: string; rows: string[][] }>;
+      paragraphs?: string[];
+      error?: string;
+    }>(`/api/memory/preview?path=${encodeURIComponent(activePath)}`)
+      .then((res) => {
+        if (!cancelled) {
+          setDocPreview({
+            path: activePath,
+            loading: false,
+            type: res.data.type,
+            sheets: res.data.sheets,
+            paragraphs: res.data.paragraphs,
+            error: res.data.error,
+          });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setDocPreview({ path: activePath, loading: false, type: 'error', error: 'Gagal memuat preview' });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activePath]);
 
   const handleSaveNote = async (overrideEtag?: string | null) => {
     if (!activePath || vaultReadOnly) return;
@@ -997,14 +1041,83 @@ export function MemoryPage() {
               <span>Download {activeNote.name}</span>
             </a>
           </div>
-        ) : activeNote.isBinary || /\.(pdf|docx?|xlsx?|pptx?)$/i.test(activePath) ? (
-          <div className="sheet-body" style={{ flex: 1, gap: 12 }}>
+        ) : activeNote.isBinary || /\.(pdf|docx?|xlsx?|pptx?|csv)$/i.test(activePath) ? (
+          <div className="sheet-body" style={{ flex: 1, gap: 12, minHeight: 0, overflow: 'auto' }}>
             {activePath.toLowerCase().endsWith('.pdf') ? (
               <iframe
-                src={`/api/memory/raw?path=${encodeURIComponent(activePath)}`}
+                src={`/api/memory/raw?path=${encodeURIComponent(activePath)}&inline=1`}
                 title={activeNote.name}
-                style={{ width: '100%', height: 420, border: '1px solid var(--hairline)', borderRadius: 10 }}
+                style={{ width: '100%', height: 480, border: '1px solid var(--hairline)', borderRadius: 10, background: '#fff' }}
               />
+            ) : /\.(csv|docx|xlsx|pptx)$/i.test(activePath) ? (
+              docPreview?.loading ? (
+                <p className="text-sm text-muted">Memuat preview dokumen...</p>
+              ) : docPreview?.type === 'table' && docPreview.sheets && docPreview.sheets.length > 0 ? (
+                <div className="col-stack" style={{ gap: 8, minHeight: 0 }}>
+                  {docPreview.sheets.length > 1 && (
+                    <div className="flex-row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                      {docPreview.sheets.map((sh, idx) => (
+                        <button
+                          key={sh.name}
+                          type="button"
+                          className={`soft-btn soft-btn--sm ${activeSheetIdx === idx ? 'soft-btn--ink' : ''}`}
+                          onClick={() => setActiveSheetIdx(idx)}
+                        >
+                          {sh.name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div style={{ overflow: 'auto', maxHeight: 430, border: '1px solid var(--hairline)', borderRadius: 10, background: '#fff' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.78rem' }}>
+                      <tbody>
+                        {(docPreview.sheets[activeSheetIdx]?.rows || []).map((row, rIdx) => (
+                          <tr key={rIdx} style={{ borderBottom: '1px solid var(--hairline)', background: rIdx === 0 ? 'var(--canvas)' : undefined }}>
+                            {row.map((cell, cIdx) => (
+                              <td
+                                key={cIdx}
+                                style={{
+                                  padding: '6px 10px',
+                                  fontWeight: rIdx === 0 ? 700 : 400,
+                                  whiteSpace: 'nowrap',
+                                  borderRight: '1px solid var(--hairline)',
+                                }}
+                              >
+                                {cell}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : docPreview?.type === 'document' && docPreview.paragraphs ? (
+                <div
+                  style={{
+                    maxHeight: 440,
+                    overflow: 'auto',
+                    padding: 14,
+                    border: '1px solid var(--hairline)',
+                    borderRadius: 10,
+                    background: '#fff',
+                    lineHeight: 1.6,
+                    fontSize: '0.86rem',
+                  }}
+                >
+                  {docPreview.paragraphs.length === 0 ? (
+                    <p className="text-sm text-muted">Dokumen kosong.</p>
+                  ) : (
+                    docPreview.paragraphs.map((para, idx) => (
+                      <p key={idx} style={{ margin: '0 0 8px' }}>{para}</p>
+                    ))
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-muted">
+                  {docPreview?.error || `Preview tidak tersedia untuk ${activeNote.name}. Gunakan tombol Download di bawah.`}
+                </p>
+              )
             ) : (
               <p className="text-sm text-muted">
                 File dokumen biner (<span className="mono">{activeNote.name}</span>). Klik tombol di bawah untuk mengunduh.

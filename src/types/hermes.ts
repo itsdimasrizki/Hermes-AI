@@ -202,6 +202,21 @@ export interface HermesState {
     date: string;
     rateLimits: RateLimitItem[];
     tokenBurn: TokenBurnRow[];
+    usageEntries: Array<{
+      ts: string;
+      agentId: string;
+      provider: string;
+      model: string;
+      tokens: number;
+      apiCalls: number;
+      costUsd: number;
+    }>;
+    providerTotals: Array<{
+      provider: string;
+      tokens: number;
+      apiCalls: number;
+      costUsd: number;
+    }>;
     estimatedCostUsd: number;
     envKeys: EnvKeyItem[];
     liveModels: string[];

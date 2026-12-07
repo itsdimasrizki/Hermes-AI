@@ -206,6 +206,53 @@ export function WorkspacePage() {
   }, [state.employees, motionMapRef]);
 
   useEffect(() => {
+    const timer = setInterval(() => {
+      const idleEmps = state.employees.filter((emp) => {
+        const m = motionMapRef.current[emp.id];
+        return m && !m.isWalking && emp.status !== 'Working';
+      });
+      if (idleEmps.length === 0) return;
+
+      const emp = idleEmps[Math.floor(Math.random() * idleEmps.length)];
+      const m = motionMapRef.current[emp.id];
+      if (!m) return;
+
+      const curRoomKey = ROOMS[m.currentRoom] ? m.currentRoom : 'Lounge / Rest Area';
+      const curRoom = ROOMS[curRoomKey];
+
+      // 35% chance to stroll to another room (e.g. Lounge or back to own room), 65% within current room
+      const changeRoom = Math.random() < 0.35;
+      const targetRoomKey = changeRoom
+        ? ROOM_NAMES[Math.floor(Math.random() * ROOM_NAMES.length)]
+        : curRoomKey;
+      const targetRoom = ROOMS[targetRoomKey];
+      const slot = targetRoom.slots[Math.floor(Math.random() * targetRoom.slots.length)];
+      const jitterX = Math.round((Math.random() - 0.5) * 14);
+      const jitterY = Math.round((Math.random() - 0.5) * 10);
+      const dest = { x: slot.x + jitterX, y: slot.y + jitterY };
+
+      const waypoints: Array<{ x: number; y: number }> = [];
+      if (targetRoomKey !== curRoomKey) {
+        waypoints.push({ ...curRoom.entry });
+        waypoints.push({ ...curRoom.door });
+        if (curRoom.door.x !== targetRoom.door.x || curRoom.door.y !== targetRoom.door.y) {
+          waypoints.push({ ...HALLWAY_HUB });
+          waypoints.push({ ...targetRoom.door });
+        }
+        waypoints.push({ ...targetRoom.entry });
+      }
+      waypoints.push(dest);
+
+      m.path = waypoints;
+      m.currentRoom = targetRoomKey;
+      m.isWalking = true;
+      startWalkLoop();
+    }, 2600);
+
+    return () => clearInterval(timer);
+  }, [state.employees, motionMapRef, startWalkLoop]);
+
+  useEffect(() => {
     if (Object.values(motionMapRef.current).some((m) => m.isWalking)) {
       startWalkLoop();
     }

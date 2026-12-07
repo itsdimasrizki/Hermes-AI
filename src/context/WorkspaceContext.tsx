@@ -104,6 +104,8 @@ const INITIAL_STATE: HermesState = {
     date: '',
     rateLimits: [],
     tokenBurn: [],
+    usageEntries: [],
+    providerTotals: [],
     estimatedCostUsd: 0,
     envKeys: [],
     liveModels: [],
@@ -566,13 +568,36 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       });
 
       const rlObj = sumRes.data.rate_limit_snapshot || {};
-      const rateLimits: RateLimitItem[] = Object.entries(rlObj).map(([k, v], idx) => ({
-        id: k,
-        label: k,
-        metric: typeof v === 'object' ? JSON.stringify(v) : String(v),
-        percent: 50,
-        noLimit: false,
-        colorClass: colors[idx % colors.length],
+      const rateLimits: RateLimitItem[] = Object.entries(rlObj).map(([k, v], idx) => {
+        const metricStr = typeof v === 'object' ? JSON.stringify(v) : String(v);
+        const pctMatch = metricStr.match(/(\d+(?:\.\d+)?)\s*%/);
+        const pct = pctMatch ? Math.min(100, Math.max(0, Math.round(Number(pctMatch[1])))) : 0;
+        return {
+          id: k,
+          label: k,
+          metric: metricStr,
+          percent: pct,
+          noLimit: !pctMatch,
+          colorClass: colors[idx % colors.length],
+        };
+      });
+
+      const usageEntries = (sumRes.data.entries || []).map((ent: any) => ({
+        ts: String(ent.ts || ''),
+        agentId: String(ent.agent_id || 'agent-lead-01'),
+        provider: String(ent.provider || 'default'),
+        model: String(ent.model || 'default'),
+        tokens: Number(ent.input_tokens || 0) + Number(ent.output_tokens || 0),
+        apiCalls: Number(ent.api_calls || 0),
+        costUsd: Number(ent.estimated_cost_usd || 0),
+      }));
+
+      const provObj = sumRes.data.totals_by_provider || {};
+      const providerTotals = Object.entries(provObj).map(([provider, v]: [string, any]) => ({
+        provider,
+        tokens: Number(v.input_tokens || 0) + Number(v.output_tokens || 0),
+        apiCalls: Number(v.api_calls || 0),
+        costUsd: Number(v.estimated_cost_usd || 0),
       }));
 
       setState((prev) => ({
@@ -582,6 +607,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           date: sumRes.data.date || '',
           rateLimits,
           tokenBurn,
+          usageEntries,
+          providerTotals,
           estimatedCostUsd: totalCost,
           envKeys: (envRes.data.keys || []).map((k) => ({
             key: k.key,

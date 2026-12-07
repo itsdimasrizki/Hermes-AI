@@ -191,24 +191,82 @@ export function ApiPage() {
           </div>
 
           <div className="sheet-section">
-            <h3 className="sheet-title" style={{ fontSize: '0.94rem' }}>
-              Live Rate-Limits (Snapshot Pasif)
-            </h3>
+            <div className="flex-between" style={{ marginBottom: 8 }}>
+              <h3 className="sheet-title" style={{ fontSize: '0.94rem' }}>
+                Grafik Trafik API &amp; Rate-Limit
+              </h3>
+              <span className="text-xs text-muted">
+                {apiUsage.usageEntries.length} turn hari ini
+              </span>
+            </div>
 
-            {apiUsage.rateLimits.length === 0 ? (
-              <div className="text-xs text-muted">Belum ada snapshot header rate-limit hari ini.</div>
-            ) : (
-              apiUsage.rateLimits.map((rl) => (
-                <div key={rl.id} className="rate-limit-item">
-                  <div className="flex-between text-xs">
+            {(() => {
+              const entries = apiUsage.usageEntries;
+              const maxTok = Math.max(1, ...entries.map((e) => e.tokens));
+              const w = 420;
+              const h = 110;
+              const padX = 10;
+              const padY = 12;
+              const innerW = w - padX * 2;
+              const innerH = h - padY * 2;
+              const pts = entries.map((e, idx) => {
+                const x = entries.length <= 1 ? padX + innerW / 2 : padX + (idx / (entries.length - 1)) * innerW;
+                const y = padY + innerH - (e.tokens / maxTok) * innerH;
+                return { x, y, e };
+              });
+              const poly = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+              const area = pts.length >= 2
+                ? `${padX},${padY + innerH} ${poly} ${pts[pts.length - 1].x.toFixed(1)},${padY + innerH}`
+                : '';
+
+              return (
+                <div style={{ background: 'var(--canvas)', borderRadius: 10, padding: 10, marginBottom: 10 }}>
+                  <svg viewBox={`0 0 ${w} ${h}`} style={{ width: '100%', height: 110, display: 'block' }} aria-label="Grafik Pemakaian Token Hari Ini">
+                    <line x1={padX} y1={padY + innerH} x2={w - padX} y2={padY + innerH} stroke="rgba(24,26,31,0.12)" strokeWidth="1" />
+                    <line x1={padX} y1={padY + innerH / 2} x2={w - padX} y2={padY + innerH / 2} stroke="rgba(24,26,31,0.06)" strokeDasharray="3 3" strokeWidth="1" />
+                    {entries.length === 0 ? (
+                      <text x={w / 2} y={h / 2 + 4} textAnchor="middle" fontSize="11" fill="#778092">
+                        0 calls · Belum ada trafik API hari ini
+                      </text>
+                    ) : (
+                      <>
+                        {area && <polygon points={area} fill="rgba(14, 165, 233, 0.14)" />}
+                        {pts.length >= 2 && (
+                          <polyline fill="none" stroke="#0ea5e9" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" points={poly} />
+                        )}
+                        {pts.map((p, i) => (
+                          <g key={i}>
+                            <circle cx={p.x} cy={p.y} r="3.5" fill="#0ea5e9" stroke="#ffffff" strokeWidth="1.5">
+                              <title>{`${p.e.provider}/${p.e.model}: ${p.e.tokens.toLocaleString('id-ID')} tok (${p.e.apiCalls} calls)`}</title>
+                            </circle>
+                          </g>
+                        ))}
+                      </>
+                    )}
+                  </svg>
+                </div>
+              );
+            })()}
+
+            {apiUsage.providerTotals.length > 0 && (
+              <div className="flex-row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+                {apiUsage.providerTotals.map((pt) => (
+                  <span key={pt.provider} className="tag tag--soft mono" style={{ fontSize: '0.72rem' }}>
+                    {pt.provider}: {pt.apiCalls} calls · {pt.tokens.toLocaleString('id-ID')} tok
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {apiUsage.rateLimits.length > 0 && (
+              <div className="col-stack" style={{ gap: 6 }}>
+                {apiUsage.rateLimits.map((rl) => (
+                  <div key={rl.id} className="flex-between text-xs" style={{ padding: '4px 8px', background: 'var(--canvas)', borderRadius: 6 }}>
                     <span style={{ fontWeight: 700 }}>{rl.label}</span>
                     <span className="mono text-muted">{rl.metric}</span>
                   </div>
-                  <div className="bar-track">
-                    <div className={`bar-fill ${getBarClass(rl.colorClass)}`} style={{ width: `${rl.percent}%` }} />
-                  </div>
-                </div>
-              ))
+                ))}
+              </div>
             )}
           </div>
         </section>
@@ -444,7 +502,7 @@ export function ApiPage() {
 
             <div className="sheet-body">
               <div className="col-stack" style={{ gap: 8, marginBottom: 12 }}>
-                {apiUsage.envKeys.map((item) => (
+                {apiUsage.envKeys.filter((item) => item.isSet).map((item) => (
                   <div key={item.key} className="flex-between" style={{ padding: '6px 10px', background: 'var(--canvas)', borderRadius: 8 }}>
                     <div style={{ minWidth: 0 }}>
                       <div className="mono text-xs" style={{ fontWeight: 700 }}>{item.key}</div>
