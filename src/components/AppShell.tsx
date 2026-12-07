@@ -10,6 +10,7 @@ import {
   BookOpen,
   Coins,
   Cpu,
+  ScrollText,
   MessageSquare,
   PanelRight,
   Check,
@@ -22,6 +23,7 @@ import { TeamPage } from '@/components/pages/TeamPage';
 import { MemoryPage } from '@/components/pages/MemoryPage';
 import { ApiPage } from '@/components/pages/ApiPage';
 import { SystemPage } from '@/components/pages/SystemPage';
+import { LogsPage } from '@/components/pages/LogsPage';
 import { ConfirmModal } from '@/components/ConfirmModal';
 
 const NAV_ITEMS: Array<{
@@ -35,6 +37,7 @@ const NAV_ITEMS: Array<{
   { key: 'memory', label: 'Memory', accent: '#12b886', Icon: BookOpen },
   { key: 'api', label: 'API & Usage', accent: '#facc15', Icon: Coins },
   { key: 'system', label: 'System & MCP', accent: '#38bdf8', Icon: Cpu },
+  { key: 'logs', label: 'Logs', accent: '#a78bfa', Icon: ScrollText },
 ];
 
 export function AppShell() {
@@ -351,6 +354,7 @@ export function AppShell() {
           {state.currentPage === 'memory' && <MemoryPage />}
           {state.currentPage === 'api' && <ApiPage />}
           {state.currentPage === 'system' && <SystemPage />}
+          {state.currentPage === 'logs' && <LogsPage />}
         </main>
       </div>
 

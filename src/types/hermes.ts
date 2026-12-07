@@ -1,4 +1,4 @@
-export type PageKey = 'workspace' | 'team' | 'memory' | 'api' | 'system';
+export type PageKey = 'workspace' | 'team' | 'memory' | 'api' | 'system' | 'logs';
 export type InferenceMode = 'Fast' | 'Deep';
 export type RosterViewMode = 'card' | 'list';
 export type MemoryTab = 'calendar' | 'tree' | 'graph';

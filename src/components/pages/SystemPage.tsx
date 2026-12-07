@@ -15,6 +15,7 @@ import {
   ExternalLink,
   Terminal,
   Power,
+  Play,
 } from 'lucide-react';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import { Switch, Modal } from '@/components/ui/Primitives';
@@ -475,42 +476,67 @@ export function SystemPage() {
                     <div className="flex-row" style={{ gap: 8 }}>
                       <span className={`dot ${svc.status === 'Active' ? 'dot--mint' : 'dot--coral'}`} />
                       <span className="mono text-xs" style={{ fontWeight: 700 }}>{svc.name}</span>
+                      <span className={`tag ${svc.status === 'Active' ? 'tag--mint' : 'tag--coral'}`} style={{ fontSize: '0.65rem', padding: '1px 6px' }}>
+                        {svc.status === 'Active' ? 'Active' : 'Stopped'}
+                      </span>
                     </div>
                     <div className="flex-row" style={{ gap: 6 }}>
-                      <button
-                        type="button"
-                        className="soft-btn soft-btn--sm"
-                        disabled={readOnly}
-                        style={{ background: 'var(--sheet)' }}
-                        onClick={async () => {
-                          try {
-                            const res = await apiRequest(`/api/system/restart/${encodeURIComponent(svc.id)}`, { method: 'POST' });
-                            if (res.pendingAction) openConfirmModal(res.pendingAction, () => refreshHealth());
-                          } catch (err: unknown) {
-                            showToast(err instanceof Error ? err.message : 'Gagal restart service');
-                          }
-                        }}
-                      >
-                        <RotateCcw size={12} strokeWidth={2} />
-                        <span>Restart</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="soft-btn soft-btn--sm soft-btn--danger"
-                        disabled={readOnly}
-                        title={`Matikan ${svc.name}`}
-                        onClick={async () => {
-                          try {
-                            const res = await apiRequest(`/api/system/stop/${encodeURIComponent(svc.id)}`, { method: 'POST' });
-                            if (res.pendingAction) openConfirmModal(res.pendingAction, () => refreshHealth());
-                          } catch (err: unknown) {
-                            showToast(err instanceof Error ? err.message : 'Gagal mematikan service');
-                          }
-                        }}
-                      >
-                        <Power size={12} strokeWidth={2} />
-                        <span>Stop</span>
-                      </button>
+                      {svc.status === 'Active' ? (
+                        <>
+                          <button
+                            type="button"
+                            className="soft-btn soft-btn--sm"
+                            disabled={readOnly}
+                            style={{ background: 'var(--sheet)' }}
+                            onClick={async () => {
+                              try {
+                                const res = await apiRequest(`/api/system/restart/${encodeURIComponent(svc.id)}`, { method: 'POST' });
+                                if (res.pendingAction) openConfirmModal(res.pendingAction, () => refreshHealth());
+                              } catch (err: unknown) {
+                                showToast(err instanceof Error ? err.message : 'Gagal restart service');
+                              }
+                            }}
+                          >
+                            <RotateCcw size={12} strokeWidth={2} />
+                            <span>Restart</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="soft-btn soft-btn--sm soft-btn--danger"
+                            disabled={readOnly}
+                            title={`Matikan ${svc.name}`}
+                            onClick={async () => {
+                              try {
+                                const res = await apiRequest(`/api/system/stop/${encodeURIComponent(svc.id)}`, { method: 'POST' });
+                                if (res.pendingAction) openConfirmModal(res.pendingAction, () => refreshHealth());
+                              } catch (err: unknown) {
+                                showToast(err instanceof Error ? err.message : 'Gagal mematikan service');
+                              }
+                            }}
+                          >
+                            <Power size={12} strokeWidth={2} />
+                            <span>Stop</span>
+                          </button>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          className="soft-btn soft-btn--sm soft-btn--ink"
+                          disabled={readOnly}
+                          title={`Nyalakan ${svc.name}`}
+                          onClick={async () => {
+                            try {
+                              const res = await apiRequest(`/api/system/start/${encodeURIComponent(svc.id)}`, { method: 'POST' });
+                              if (res.pendingAction) openConfirmModal(res.pendingAction, () => refreshHealth());
+                            } catch (err: unknown) {
+                              showToast(err instanceof Error ? err.message : 'Gagal menyalakan service');
+                            }
+                          }}
+                        >
+                          <Play size={12} strokeWidth={2} />
+                          <span>Start</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}

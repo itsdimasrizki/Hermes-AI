@@ -102,13 +102,26 @@ export function WorkspacePage() {
   const rafRef = useRef<number | null>(null);
   const lastFrameRef = useRef<number>(0);
 
+  const OFFICE_POS_KEY = 'hermes_office_motion_v1';
+
   state.employees.forEach((emp) => {
     if (!motionMapRef.current[emp.id]) {
+      let saved: { x?: number; y?: number; currentRoom?: string } | null = null;
+      if (typeof window !== 'undefined') {
+        try {
+          const raw = localStorage.getItem(OFFICE_POS_KEY);
+          if (raw) saved = JSON.parse(raw)?.[emp.id] || null;
+        } catch {
+          // ignore
+        }
+      }
       const pos = getSlotForEmployee(state.employees, emp);
       motionMapRef.current[emp.id] = {
-        x: pos.x,
-        y: pos.y,
-        currentRoom: ROOMS[emp.room] ? emp.room : 'Lounge / Rest Area',
+        x: typeof saved?.x === 'number' ? saved.x : pos.x,
+        y: typeof saved?.y === 'number' ? saved.y : pos.y,
+        currentRoom: saved?.currentRoom && ROOMS[saved.currentRoom]
+          ? saved.currentRoom
+          : (ROOMS[emp.room] ? emp.room : 'Lounge / Rest Area'),
         path: [],
         walkPhase: 0,
         isWalking: false,
@@ -149,6 +162,15 @@ export function WorkspacePage() {
           if (motion.path.length === 0) {
             motion.isWalking = false;
             motion.walkPhase = 0;
+            try {
+              const snapshot: Record<string, { x: number; y: number; currentRoom: string }> = {};
+              Object.entries(motionMapRef.current).forEach(([id, val]) => {
+                snapshot[id] = { x: Math.round(val.x), y: Math.round(val.y), currentRoom: val.currentRoom };
+              });
+              localStorage.setItem(OFFICE_POS_KEY, JSON.stringify(snapshot));
+            } catch {
+              // ignore
+            }
           }
         } else {
           motion.x += (dx / dist) * speed * dt;
