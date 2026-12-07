@@ -21,6 +21,7 @@ export function LogsPage() {
   const [entries, setEntries] = useState<Array<{ source: string; line: string }>>([]);
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState('');
+  const [autoRefresh, setAutoRefresh] = useState(true);
 
   const loadLogs = useCallback(
     async (cat: LogCategory) => {
@@ -41,7 +42,12 @@ export function LogsPage() {
 
   useEffect(() => {
     loadLogs(category);
-  }, [category, loadLogs]);
+    if (!autoRefresh) return;
+    const timer = setInterval(() => {
+      loadLogs(category);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [category, autoRefresh, loadLogs]);
 
   const q = query.trim().toLowerCase();
   const filtered = q
@@ -72,6 +78,15 @@ export function LogsPage() {
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            className={`soft-btn soft-btn--sm ${autoRefresh ? 'soft-btn--ink' : ''}`}
+            onClick={() => setAutoRefresh((v) => !v)}
+            title="Auto-refresh tiap 5 detik"
+          >
+            <span>{autoRefresh ? 'Live 5s' : 'Paused'}</span>
+          </button>
 
           <button
             type="button"
