@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { RefreshCw, Lock, Save, KeyRound, Cpu } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { RefreshCw, Lock, Save, KeyRound, Cpu, Route } from 'lucide-react';
 import { useWorkspace, maskSecret } from '@/context/WorkspaceContext';
 import { ConflictDialog } from '@/components/ConflictDialog';
 import { apiRequest, ETagConflictError } from '@/lib/apiClient';
@@ -38,6 +38,28 @@ export function ApiPage() {
   const [openaiBaseUrl, setOpenaiBaseUrl] = useState('');
   const [modelInputMode, setModelInputMode] = useState<'dropdown' | 'manual'>('dropdown');
   const [refreshingModels, setRefreshingModels] = useState(false);
+  const [nineRouter, setNineRouter] = useState<{ online: boolean; baseUrl: string; models: string[] }>({
+    online: false,
+    baseUrl: 'http://127.0.0.1:20128/v1',
+    models: [],
+  });
+
+  const loadNineRouter = async () => {
+    try {
+      const res = await apiRequest<{ online: boolean; base_url: string; models: string[] }>('/api/usage/9router');
+      setNineRouter({
+        online: Boolean(res.data.online),
+        baseUrl: res.data.base_url || 'http://127.0.0.1:20128/v1',
+        models: res.data.models || [],
+      });
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    loadNineRouter();
+  }, []);
 
   const costIdr = apiUsage.estimatedCostUsd * 16000;
   const totalTokensToday = apiUsage.tokenBurn.reduce((sum, r) => sum + r.tokens, 0);
@@ -111,6 +133,10 @@ export function ApiPage() {
   };
 
   const envMap = new Map(apiUsage.envKeys.map((k) => [k.key, k]));
+  const dropdownModels =
+    openaiBaseUrl.trim() === nineRouter.baseUrl && nineRouter.models.length > 0
+      ? nineRouter.models
+      : apiUsage.liveModels;
 
   return (
     <>
@@ -256,6 +282,42 @@ export function ApiPage() {
             </div>
 
             <form onSubmit={handleSaveModels} className="sheet-body" style={{ flex: 'none' }}>
+              <div
+                className="flex-between"
+                style={{
+                  padding: '8px 10px',
+                  borderRadius: 8,
+                  background: 'var(--canvas)',
+                  marginBottom: 10,
+                  flexWrap: 'wrap',
+                  gap: 8,
+                }}
+              >
+                <div className="flex-row" style={{ gap: 8 }}>
+                  <Route size={14} strokeWidth={2} color="var(--sky)" />
+                  <span className={`dot ${nineRouter.online ? 'dot--mint' : 'dot--coral'}`} />
+                  <span className="text-xs" style={{ fontWeight: 700 }}>
+                    9Router ({nineRouter.online ? `${nineRouter.models.length} model` : 'Offline'})
+                  </span>
+                  <span className="mono text-xs text-muted">{nineRouter.baseUrl}</span>
+                </div>
+                <button
+                  type="button"
+                  className="soft-btn soft-btn--sm"
+                  disabled={readOnly || !nineRouter.online}
+                  onClick={() => {
+                    setLlmProvider('openai');
+                    setOpenaiBaseUrl(nineRouter.baseUrl);
+                    if (nineRouter.models.length > 0 && !modelDefault) {
+                      setModelDefault(nineRouter.models[0]);
+                    }
+                    setModelInputMode('dropdown');
+                    showToast('Preset 9Router diisi — klik Simpan Model Defaults untuk menerapkan');
+                  }}
+                >
+                  <span>Gunakan 9Router</span>
+                </button>
+              </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                 <label className="field-group">
                   <span className="field-label">
@@ -275,7 +337,7 @@ export function ApiPage() {
                   <span className="field-label">
                     Model Default {envMap.get('HERMES_MODEL_DEFAULT')?.isSet ? `(${envMap.get('HERMES_MODEL_DEFAULT')?.maskedValue})` : '(belum diisi)'}
                   </span>
-                  {modelInputMode === 'dropdown' && apiUsage.liveModels.length > 0 ? (
+                  {modelInputMode === 'dropdown' && dropdownModels.length > 0 ? (
                     <select
                       className="select mono"
                       disabled={readOnly}
@@ -289,8 +351,8 @@ export function ApiPage() {
                         }
                       }}
                     >
-                      <option value="">-- Pilih model aktif ({apiUsage.liveModels.length}) --</option>
-                      {apiUsage.liveModels.map((m) => (
+                      <option value="">-- Pilih model aktif ({dropdownModels.length}) --</option>
+                      {dropdownModels.map((m) => (
                         <option key={m} value={m}>{m}</option>
                       ))}
                       <option value="__manual__">Ketik manual...</option>
@@ -311,7 +373,7 @@ export function ApiPage() {
                   <span className="field-label">
                     Model Escalation {envMap.get('HERMES_MODEL_ESCALATION')?.isSet ? `(${envMap.get('HERMES_MODEL_ESCALATION')?.maskedValue})` : '(belum diisi)'}
                   </span>
-                  {modelInputMode === 'dropdown' && apiUsage.liveModels.length > 0 ? (
+                  {modelInputMode === 'dropdown' && dropdownModels.length > 0 ? (
                     <select
                       className="select mono"
                       disabled={readOnly}
@@ -325,8 +387,8 @@ export function ApiPage() {
                         }
                       }}
                     >
-                      <option value="">-- Pilih model aktif ({apiUsage.liveModels.length}) --</option>
-                      {apiUsage.liveModels.map((m) => (
+                      <option value="">-- Pilih model aktif ({dropdownModels.length}) --</option>
+                      {dropdownModels.map((m) => (
                         <option key={m} value={m}>{m}</option>
                       ))}
                       <option value="__manual__">Ketik manual...</option>

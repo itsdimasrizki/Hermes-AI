@@ -21,44 +21,45 @@ const ROOMS: Record<
     door: { x: 205, y: 290 },
     entry: { x: 205, y: 240 },
     slots: [
-      { x: 105, y: 208 },
-      { x: 205, y: 208 },
+      { x: 90, y: 214 },
+      { x: 220, y: 214 },
       { x: 64, y: 145 },
-      { x: 256, y: 145 },
-      { x: 155, y: 80 },
+      { x: 248, y: 145 },
+      { x: 155, y: 214 },
     ],
   },
   'Dev Workspace': {
     door: { x: 435, y: 290 },
     entry: { x: 435, y: 240 },
     slots: [
-      { x: 410, y: 148 },
-      { x: 505, y: 148 },
-      { x: 585, y: 148 },
-      { x: 410, y: 232 },
-      { x: 505, y: 232 },
-      { x: 585, y: 232 },
+      { x: 402, y: 136 },
+      { x: 490, y: 136 },
+      { x: 578, y: 136 },
+      { x: 402, y: 236 },
+      { x: 490, y: 236 },
+      { x: 578, y: 236 },
     ],
   },
   'Ops & Server Room': {
     door: { x: 205, y: 290 },
     entry: { x: 205, y: 356 },
     slots: [
-      { x: 148, y: 460 },
-      { x: 246, y: 460 },
-      { x: 148, y: 536 },
-      { x: 246, y: 536 },
+      { x: 130, y: 446 },
+      { x: 228, y: 446 },
+      { x: 130, y: 526 },
+      { x: 228, y: 526 },
     ],
   },
   'Lounge / Rest Area': {
     door: { x: 435, y: 290 },
     entry: { x: 435, y: 356 },
     slots: [
-      { x: 415, y: 472 },
-      { x: 505, y: 472 },
-      { x: 585, y: 472 },
-      { x: 455, y: 536 },
-      { x: 550, y: 536 },
+      { x: 405, y: 472 },
+      { x: 485, y: 472 },
+      { x: 565, y: 472 },
+      { x: 405, y: 534 },
+      { x: 485, y: 534 },
+      { x: 565, y: 534 },
     ],
   },
 };
@@ -180,6 +181,29 @@ export function WorkspacePage() {
 
     rafRef.current = requestAnimationFrame(step);
   }, [motionMapRef]);
+
+  useEffect(() => {
+    state.employees.forEach((emp) => {
+      const m = motionMapRef.current[emp.id];
+      const targetRoom = ROOMS[emp.room] ? emp.room : 'Lounge / Rest Area';
+      if (!m) {
+        const pos = getSlotForEmployee(state.employees, emp);
+        motionMapRef.current[emp.id] = {
+          x: pos.x,
+          y: pos.y,
+          currentRoom: targetRoom,
+          path: [],
+          walkPhase: 0,
+          isWalking: false,
+        };
+      } else if (!m.isWalking && m.currentRoom !== targetRoom) {
+        const pos = getSlotForEmployee(state.employees, emp);
+        m.x = pos.x;
+        m.y = pos.y;
+        m.currentRoom = targetRoom;
+      }
+    });
+  }, [state.employees, motionMapRef]);
 
   useEffect(() => {
     if (Object.values(motionMapRef.current).some((m) => m.isWalking)) {
@@ -386,7 +410,8 @@ export function WorkspacePage() {
     setStreaming(true);
 
     const userMsgId = `u-${Date.now()}`;
-    const assistantMsgId = `a-${Date.now()}`;
+    let currentAssistantMsgId = `a-${Date.now()}`;
+    let currentAssistantAgentId = '';
 
     const appendMsg = (msg: ChatMessage) => {
       setState((prev) => {
@@ -484,18 +509,24 @@ export function WorkspacePage() {
                 text: `Delegasi: ${data.from_agent_id} → ${target?.handle || data.to_agent_id}`,
               });
             } else if (currentEvent === 'message') {
-              const emp = state.employees.find((em) => em.id === data.agent_id);
+              const msgAgentId = String(data.agent_id || 'agent-lead-01');
+              if (currentAssistantAgentId && currentAssistantAgentId !== msgAgentId) {
+                currentAssistantMsgId = `a-${Date.now()}-${msgAgentId}`;
+              }
+              currentAssistantAgentId = msgAgentId;
+              const targetMsgId = currentAssistantMsgId;
+              const emp = state.employees.find((em) => em.id === msgAgentId);
               const senderLabel = emp?.handle || data.agent_id || '@Lead';
               const delta = String(data.text_delta || '');
               setState((prev) => {
                 const bucket = prev.messagesBySession[sid] || {};
                 const list = bucket[chan] || [];
-                const exists = list.some((m) => m.id === assistantMsgId);
+                const exists = list.some((m) => m.id === targetMsgId);
                 const nextList = exists
                   ? list.map((m) =>
-                      m.id === assistantMsgId ? { ...m, text: m.text + delta } : m
+                      m.id === targetMsgId ? { ...m, text: m.text + delta } : m
                     )
-                  : [...list, { id: assistantMsgId, sender: senderLabel, role: 'agent' as const, text: delta }];
+                  : [...list, { id: targetMsgId, sender: senderLabel, role: 'agent' as const, text: delta }];
                 return {
                   ...prev,
                   messagesBySession: {

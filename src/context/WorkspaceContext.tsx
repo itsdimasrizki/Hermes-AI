@@ -17,11 +17,15 @@ export const AGENT_ACCENTS = ['#0ea5e9', '#ff6b4a', '#12b886', '#eab308', '#8b5c
 
 export const IS_SYNTHETIC_DEMO_DATA = false;
 
-function defaultRoomForAgent(id: string, isLead: boolean, state: 'working' | 'resting'): string {
-  if (state === 'resting') return 'Lounge / Rest Area';
-  if (isLead || id.includes('lead')) return 'Command Room';
-  if (id.includes('automasi') || id.includes('aslab') || id.includes('ops')) return 'Ops & Server Room';
-  return 'Dev Workspace';
+function defaultRoomForAgent(id: string, isLead: boolean, _state: 'working' | 'resting'): string {
+  if (isLead || id.includes('lead') || id.includes('escalation')) return 'Command Room';
+  if (id.includes('automasi') || id.includes('aslab') || id.includes('ops') || id.includes('server')) {
+    return 'Ops & Server Room';
+  }
+  if (id.includes('dev') || id.includes('akademik') || id.includes('job') || id.includes('cms')) {
+    return 'Dev Workspace';
+  }
+  return 'Lounge / Rest Area';
 }
 
 function mapApiAgentToEmployee(raw: any, index: number, prev?: Employee): Employee {
@@ -121,6 +125,7 @@ const INITIAL_STATE: HermesState = {
     services: [
       { id: 'hermes-gateway', name: 'hermes-gateway.service', status: 'Checking' },
       { id: 'hermes-bridge', name: 'hermes-bridge.service', status: 'Checking' },
+      { id: '9router', name: '9router.service', status: 'Checking' },
       { id: 'moodle-bot', name: 'moodle-bot.service', status: 'Checking' },
       { id: 'syncthing', name: 'syncthing@wortellemez.service', status: 'Checking' },
       { id: 'tailscaled', name: 'tailscaled.service', status: 'Checking' },
@@ -301,6 +306,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       const svcMap: Array<{ id: string; name: string }> = [
         { id: 'hermes-gateway', name: 'hermes-gateway.service' },
         { id: 'hermes-bridge', name: 'hermes-bridge.service' },
+        { id: '9router', name: '9router.service' },
         { id: 'moodle-bot', name: 'moodle-bot.service' },
         { id: 'syncthing', name: 'syncthing@wortellemez.service' },
         { id: 'tailscaled', name: 'tailscaled.service' },
