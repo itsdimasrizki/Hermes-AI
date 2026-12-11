@@ -1964,9 +1964,8 @@ ul, ol {
 }
 
 .workspace-chat-only {
-  height: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
+  height: calc(100% + 32px);
+  margin: -16px -20px;
   display: flex;
   flex-direction: column;
 }
@@ -1974,6 +1973,45 @@ ul, ol {
 .workspace-chat-only .chat-sheet {
   height: 100%;
   min-height: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--sheet);
+}
+
+.workspace-chat-only .sheet-head {
+  border-bottom: 1px solid var(--hairline);
+  padding: 12px 20px;
+}
+
+.workspace-chat-only .chat-channels {
+  background: var(--frame-bg);
+  border-right: 1px solid var(--hairline);
+}
+
+.workspace-chat-only .chat-messages {
+  padding: 20px 24px 12px;
+}
+
+.workspace-chat-only .chat-messages > * {
+  width: 100%;
+  max-width: 780px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.workspace-chat-only .chat-composer-wrap {
+  width: 100%;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 8px 24px 18px;
+}
+
+@media (max-width: 900px) {
+  .workspace-chat-only {
+    height: calc(100% + 24px);
+    margin: -12px;
+  }
 }
 
 .grid-2col--office {

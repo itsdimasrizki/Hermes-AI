@@ -36,6 +36,58 @@ export function SystemPage() {
   const { system } = state;
 
   const EMPTY_STDIO_JSON = '{\n  "command": "",\n  "args": [],\n  "lazy": true,\n  "idle_timeout_seconds": 300\n}';
+
+  const MCP_PRESETS: Array<{ label: string; name: string; config: Record<string, any> }> = [
+    {
+      label: 'Filesystem',
+      name: 'filesystem',
+      config: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-filesystem', '/home/wortellemez/obsidian-vault'], lazy: true, idle_timeout_seconds: 300 },
+    },
+    {
+      label: 'Fetch (Web)',
+      name: 'fetch',
+      config: { command: 'uvx', args: ['mcp-server-fetch'], lazy: true, idle_timeout_seconds: 300 },
+    },
+    {
+      label: 'Playwright',
+      name: 'playwright',
+      config: { command: 'npx', args: ['-y', '@playwright/mcp@latest'], lazy: true, idle_timeout_seconds: 300 },
+    },
+    {
+      label: 'GitHub',
+      name: 'github',
+      config: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-github'], env: { GITHUB_PERSONAL_ACCESS_TOKEN: '' }, lazy: true, idle_timeout_seconds: 300 },
+    },
+    {
+      label: 'Brave Search',
+      name: 'brave-search',
+      config: { command: 'npx', args: ['-y', '@modelcontextprotocol/server-brave-search'], env: { BRAVE_API_KEY: '' }, lazy: true, idle_timeout_seconds: 300 },
+    },
+  ];
+
+  const handleMcpJsonChange = (raw: string) => {
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && parsed.mcpServers && typeof parsed.mcpServers === 'object') {
+        const entries = Object.entries(parsed.mcpServers);
+        if (entries.length > 0) {
+          const [firstName, firstCfg] = entries[0] as [string, any];
+          if (!editingMcpName && !newMcpName.trim()) {
+            setNewMcpName(firstName);
+          }
+          if (firstCfg && typeof firstCfg === 'object') {
+            const normalized = { ...firstCfg, lazy: firstCfg.lazy ?? true, idle_timeout_seconds: firstCfg.idle_timeout_seconds ?? 300 };
+            setNewMcpJson(JSON.stringify(normalized, null, 2));
+            showToast(`Config "${firstName}" otomatis diekstrak dari mcpServers`);
+            return;
+          }
+        }
+      }
+    } catch {
+      // keep raw text while user is typing
+    }
+    setNewMcpJson(raw);
+  };
   const [oauthUrl, setOauthUrl] = useState('');
   const [addMcpOpen, setAddMcpOpen] = useState(false);
   const [editingMcpName, setEditingMcpName] = useState<string | null>(null);
@@ -722,6 +774,28 @@ export function SystemPage() {
           </>
         }
       >
+        {!editingMcpName && newMcpType === 'stdio' && (
+          <div className="field-group">
+            <span className="field-label">Preset Cepat 1-Klik</span>
+            <div className="flex-row" style={{ flexWrap: 'wrap', gap: 6 }}>
+              {MCP_PRESETS.map((preset) => (
+                <button
+                  key={preset.name}
+                  type="button"
+                  className="soft-btn soft-btn--sm"
+                  onClick={() => {
+                    setNewMcpName(preset.name);
+                    setNewMcpJson(JSON.stringify(preset.config, null, 2));
+                    showToast(`Preset ${preset.label} diisi`);
+                  }}
+                >
+                  <span>+ {preset.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="field-group">
           <span className="field-label">Tipe Integrasi MCP</span>
           <div className="segmented segmented--full" role="tablist">
@@ -766,9 +840,9 @@ export function SystemPage() {
             <textarea
               className="textarea mono"
               rows={7}
-              placeholder={EMPTY_STDIO_JSON}
+              placeholder={'Paste config stdio atau blok { "mcpServers": { ... } } dari GitHub...'}
               value={newMcpJson}
-              onChange={(e) => setNewMcpJson(e.target.value)}
+              onChange={(e) => handleMcpJsonChange(e.target.value)}
             />
           </label>
         ) : (

@@ -68,6 +68,8 @@ export function TeamPage() {
   const [dragOver, setDragOver] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingSkill, setUploadingSkill] = useState(false);
+  const [skillSource, setSkillSource] = useState('');
+  const [installingSource, setInstallingSource] = useState(false);
 
   const selected = state.selectedEmployeeId
     ? state.employees.find((e) => e.id === state.selectedEmployeeId) || null
@@ -421,6 +423,28 @@ export function TeamPage() {
     } finally {
       setUploadingSkill(false);
       if (skillInputRef.current) skillInputRef.current.value = '';
+    }
+  };
+
+  const installSkillFromSource = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const clean = skillSource.trim();
+    if (!clean || readOnly || installingSource) return;
+    setInstallingSource(true);
+    try {
+      const res = await apiRequest<{ installed: Array<{ slug: string }> }>('/api/skills/install', {
+        method: 'POST',
+        body: { source: clean },
+      });
+      const names = (res.data.installed || []).map((x) => x.slug).join(', ');
+      setSkillSource('');
+      await refreshSkills();
+      addActivityLog(`[Skills] Installed from source: ${names}`);
+      showToast(`Skill terpasang (default OFF): ${names}`);
+    } catch (err: any) {
+      showToast(err?.message || 'Gagal menginstall skill dari link/perintah');
+    } finally {
+      setInstallingSource(false);
     }
   };
 
@@ -976,6 +1000,28 @@ export function TeamPage() {
               {uploadingSkill ? 'Mengimpor...' : 'Browse .zip'}
             </button>
           </div>
+
+          <form onSubmit={installSkillFromSource} className="col-stack" style={{ gap: 6 }}>
+            <span className="field-label">Atau tempel link GitHub / perintah npx</span>
+            <div className="flex-row" style={{ gap: 8 }}>
+              <input
+                type="text"
+                className="input mono"
+                style={{ flex: 1 }}
+                disabled={readOnly || installingSource}
+                placeholder="https://github.com/user/repo atau npx skills add user/repo"
+                value={skillSource}
+                onChange={(e) => setSkillSource(e.target.value)}
+              />
+              <button
+                type="submit"
+                className="soft-btn soft-btn--ink soft-btn--sm"
+                disabled={readOnly || installingSource || !skillSource.trim()}
+              >
+                {installingSource ? 'Menginstall...' : 'Install'}
+              </button>
+            </div>
+          </form>
 
           <div>
             <div className="flex-between" style={{ marginBottom: 8 }}>
