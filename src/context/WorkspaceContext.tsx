@@ -63,7 +63,10 @@ function mapApiAgentToEmployee(raw: any, index: number, prev?: Employee): Employ
     status,
     room,
     currentActivity: prev?.currentActivity || 'Siap menerima instruksi.',
-    avatarUrl: '',
+    avatarUrl:
+      raw.avatar_url && raw.avatar_url !== '/uploads/avatars/default.png'
+        ? `/api/agents/${encodeURIComponent(id)}/avatar?v=${encodeURIComponent(String(raw.avatar_url))}`
+        : '',
   };
 }
 

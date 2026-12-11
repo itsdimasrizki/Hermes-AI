@@ -68,6 +68,7 @@ export function TeamPage() {
   const [dragOver, setDragOver] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingSkill, setUploadingSkill] = useState(false);
+  const [ppDragOver, setPpDragOver] = useState(false);
   const [skillSource, setSkillSource] = useState('');
   const [installingSource, setInstallingSource] = useState(false);
 
@@ -287,6 +288,13 @@ export function TeamPage() {
       reader.readAsDataURL(file);
 
       await refreshAgents();
+      const freshUrl = `/api/agents/${encodeURIComponent(selected.id)}/avatar?t=${Date.now()}`;
+      setState((prev) => ({
+        ...prev,
+        employees: prev.employees.map((e) =>
+          e.id === selected.id ? { ...e, avatarUrl: freshUrl } : e
+        ),
+      }));
       addActivityLog(`[Team] Uploaded avatar for ${selected.handle}`);
       showToast('Avatar berhasil diunggah ke server');
     } catch (err: any) {
@@ -695,7 +703,41 @@ export function TeamPage() {
           </div>
 
           <div className="profile-editor-grid">
-            <div className="profile-avatar-col">
+            <div
+              className="profile-avatar-col"
+              tabIndex={0}
+              style={{
+                outline: ppDragOver ? '2px dashed var(--sky)' : undefined,
+                borderRadius: 10,
+                padding: 8,
+                background: ppDragOver ? 'var(--sky-tint)' : undefined,
+              }}
+              onDragOver={(e) => {
+                if (!selected || readOnly) return;
+                if (e.dataTransfer?.types?.includes('Files')) {
+                  e.preventDefault();
+                  setPpDragOver(true);
+                }
+              }}
+              onDragLeave={() => setPpDragOver(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setPpDragOver(false);
+                if (!selected || readOnly) return;
+                const file = Array.from(e.dataTransfer?.files || []).find((f) => f.type.startsWith('image/'));
+                if (file) handleUploadPp(file);
+              }}
+              onPaste={(e) => {
+                if (!selected || readOnly) return;
+                const items = Array.from(e.clipboardData?.items || []);
+                const imgItem = items.find((it) => it.type.startsWith('image/'));
+                const file = imgItem?.getAsFile();
+                if (file) {
+                  e.preventDefault();
+                  handleUploadPp(file);
+                }
+              }}
+            >
               <AgentAvatar employee={selected} size="lg" />
               <input
                 ref={ppInputRef}
@@ -718,6 +760,9 @@ export function TeamPage() {
                 <Upload size={13} strokeWidth={1.9} />
                 <span>Upload PP</span>
               </button>
+              <span className="text-xs text-muted" style={{ textAlign: 'center', fontSize: '0.68rem' }}>
+                Drop atau Ctrl+V gambar
+              </span>
             </div>
 
             <div className="profile-fields-grid">
