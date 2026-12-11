@@ -87,6 +87,7 @@ export function TeamPage() {
   const [extraToolsText, setExtraToolsText] = useState('');
   const [routingKeywordsText, setRoutingKeywordsText] = useState('');
   const [allowedMcpsText, setAllowedMcpsText] = useState('');
+  const [defaultSkillsText, setDefaultSkillsText] = useState('');
   const [invokedBy, setInvokedBy] = useState<string[]>(['lead', 'user']);
   const [dmAllowed, setDmAllowed] = useState(true);
 
@@ -112,6 +113,7 @@ export function TeamPage() {
       setExtraToolsText(extras.join(', '));
       setRoutingKeywordsText((selected.routingKeywords || []).join(', '));
       setAllowedMcpsText(formatMcpsInput(selected.allowedMcps || []));
+      setDefaultSkillsText((selected.defaultSkills || []).join(', '));
       setInvokedBy(selected.invokedBy?.length ? [...selected.invokedBy] : ['lead', 'user']);
       setDmAllowed(Boolean(selected.dmAllowed));
     } else if (!creatingNew) {
@@ -126,6 +128,7 @@ export function TeamPage() {
       setExtraToolsText('');
       setRoutingKeywordsText('');
       setAllowedMcpsText('');
+      setDefaultSkillsText('');
       setInvokedBy(['lead', 'user']);
       setDmAllowed(true);
     }
@@ -165,6 +168,10 @@ export function TeamPage() {
       persona_prompt: soulPrompt,
       allowed_tools: mergedTools,
       allowed_mcps,
+      default_skills: defaultSkillsText
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
       routing_keywords,
       invoked_by: cleanInvoked,
       dm_allowed: dmAllowed,
@@ -228,6 +235,10 @@ export function TeamPage() {
         persona_prompt: soulPrompt,
         allowed_tools: mergedTools,
         allowed_mcps: parseMcpsInput(allowedMcpsText),
+        default_skills: defaultSkillsText
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
         routing_keywords: routingKeywordsText.split(',').map((s) => s.trim()).filter(Boolean),
         invoked_by: invokedBy.length > 0 ? invokedBy : ['lead'],
         dm_allowed: dmAllowed,
@@ -445,6 +456,21 @@ export function TeamPage() {
       showToast(err?.message || 'Gagal menginstall skill dari link/perintah');
     } finally {
       setInstallingSource(false);
+    }
+  };
+
+  const handleDeleteSkill = async (slug: string) => {
+    if (readOnly) return;
+    if (typeof window !== 'undefined' && !window.confirm(`Hapus skill "${slug}" secara permanen?`)) {
+      return;
+    }
+    try {
+      await apiRequest(`/api/skills/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+      await refreshSkills();
+      addActivityLog(`[Skills] Deleted ${slug}`);
+      showToast(`Skill ${slug} dihapus`);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Gagal menghapus skill');
     }
   };
 
@@ -829,6 +855,40 @@ export function TeamPage() {
                 />
               </label>
 
+              <div className="field-group" style={{ gridColumn: '1 / -1' }}>
+                <span className="field-label">Default Skills (otomatis aktif di tim ini)</span>
+                <input
+                  type="text"
+                  className="input mono"
+                  placeholder="ponytail, headroom, caveman"
+                  value={defaultSkillsText}
+                  onChange={(e) => setDefaultSkillsText(e.target.value)}
+                  disabled={!(selected || creatingNew) || readOnly}
+                />
+                <div className="flex-row" style={{ flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
+                  {['ponytail', 'headroom', 'caveman'].map((presetSlug) => {
+                    const current = defaultSkillsText.split(',').map((s) => s.trim()).filter(Boolean);
+                    const active = current.includes(presetSlug);
+                    return (
+                      <button
+                        key={presetSlug}
+                        type="button"
+                        className={`soft-btn soft-btn--sm ${active ? 'soft-btn--ink' : ''}`}
+                        disabled={!(selected || creatingNew) || readOnly}
+                        onClick={() => {
+                          const next = active
+                            ? current.filter((x) => x !== presetSlug)
+                            : [...current, presetSlug];
+                          setDefaultSkillsText(next.join(', '));
+                        }}
+                      >
+                        <span>{active ? `✓ ${presetSlug}` : `+ ${presetSlug}`}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <label className="field-group" style={{ gridColumn: '1 / -1' }}>
                 <span className="field-label">Character Asset (Virtual Office 2D)</span>
                 <select
@@ -1057,6 +1117,15 @@ export function TeamPage() {
                         <Download size={13} strokeWidth={1.9} />
                         <span>.zip</span>
                       </a>
+                      <button
+                        type="button"
+                        className="soft-btn soft-btn--sm soft-btn--danger"
+                        disabled={readOnly}
+                        title={`Hapus skill ${skill.name}`}
+                        onClick={() => handleDeleteSkill(skill.id)}
+                      >
+                        <Trash2 size={13} strokeWidth={1.9} />
+                      </button>
                       <Switch
                         checked={skill.enabled}
                         disabled={readOnly}

@@ -70,6 +70,7 @@ export interface Employee {
   tools: EmployeeTools;
   allowedTools: string[];
   allowedMcps: McpPermission[];
+  defaultSkills?: string[];
   routingKeywords: string[];
   invokedBy: string[];
   dmAllowed: boolean;

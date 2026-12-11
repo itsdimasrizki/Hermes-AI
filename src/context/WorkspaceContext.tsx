@@ -56,6 +56,7 @@ function mapApiAgentToEmployee(raw: any, index: number, prev?: Employee): Employ
     },
     allowedTools,
     allowedMcps: Array.isArray(raw.allowed_mcps) ? raw.allowed_mcps : [],
+    defaultSkills: Array.isArray(raw.default_skills) ? raw.default_skills : [],
     routingKeywords: Array.isArray(raw.routing_keywords) ? raw.routing_keywords : [],
     invokedBy: Array.isArray(raw.invoked_by) ? raw.invoked_by : ['lead', 'user'],
     dmAllowed: raw.dm_allowed !== false,
