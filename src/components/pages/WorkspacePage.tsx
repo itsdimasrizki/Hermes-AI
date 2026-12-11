@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { PanelLeft, Send, X, MessageSquare, Trash2, Paperclip, FileText } from 'lucide-react';
+import { PanelLeft, Send, X, MessageSquare, Trash2, Paperclip, FileText, CornerUpLeft, Pencil, Square } from 'lucide-react';
 import { useWorkspace } from '@/context/WorkspaceContext';
 import type { Employee, ChatMessage, ChatAttachment } from '@/types/hermes';
 import { AgentAvatar } from '@/components/ui/Primitives';
@@ -93,10 +93,15 @@ function StudioDesk({ x, y, screenColor = '#0ea5e9' }: { x: number; y: number; s
 export function WorkspacePage({ surface = 'chat' }: { surface?: 'chat' | 'office' }) {
   const { state, setState, addActivityLog, showToast, motionMapRef, readOnly, createNewSession } = useWorkspace();
   const [streaming, setStreaming] = useState(false);
+  const [streamingStatus, setStreamingStatus] = useState<string | null>(null);
   const [chatInput, setChatInput] = useState('');
+  const [replyTo, setReplyTo] = useState<{ sender: string; text: string } | null>(null);
+  const [chatDragOver, setChatDragOver] = useState(false);
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [uploadingFile, setUploadingFile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const chatInputRef = useRef<HTMLInputElement | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const chatMessagesRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -474,9 +479,17 @@ export function WorkspacePage({ surface = 'chat' }: { surface?: 'chat' | 'office
       sid = created;
     }
 
+    const finalMessage = replyTo
+      ? `> Membalas ${replyTo.sender}: "${replyTo.text}"\n\n${text}`
+      : text;
+
     setChatInput('');
+    setReplyTo(null);
     setAttachments([]);
     setStreaming(true);
+    setStreamingStatus('Menghubungkan ke agen...');
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
 
     const userMsgId = `u-${Date.now()}`;
     let currentAssistantMsgId = `a-${Date.now()}`;
@@ -496,7 +509,7 @@ export function WorkspacePage({ surface = 'chat' }: { surface?: 'chat' | 'office
       });
     };
 
-    appendMsg({ id: userMsgId, sender: 'You', role: 'user', text: text || (currentAttachments.length ? `[${currentAttachments.length} lampiran]` : ''), attachments: currentAttachments });
+    appendMsg({ id: userMsgId, sender: 'You', role: 'user', text: finalMessage || (currentAttachments.length ? `[${currentAttachments.length} lampiran]` : ''), attachments: currentAttachments });
 
     const endpoint =
       chan === 'group' ? '/api/chat/group' : `/api/chat/dm/${encodeURIComponent(chan)}`;
@@ -504,10 +517,11 @@ export function WorkspacePage({ surface = 'chat' }: { surface?: 'chat' | 'office
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
+        signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           session_id: sid,
-          message: text,
+          message: finalMessage,
           mode: state.mode.toLowerCase(),
           attachments: currentAttachments.map((a) => ({
             filename: a.filename,
@@ -560,7 +574,9 @@ export function WorkspacePage({ surface = 'chat' }: { surface?: 'chat' | 'office
               continue;
             }
 
-            if (currentEvent === 'delegation') {
+            if (currentEvent === 'status') {
+              if (data?.status) setStreamingStatus(String(data.status));
+            } else if (currentEvent === 'delegation') {
               const target = state.employees.find((em) => em.id === data.to_agent_id);
               if (target && target.room === 'Lounge / Rest Area') {
                 const workRoom = target.isLead
@@ -626,26 +642,35 @@ export function WorkspacePage({ surface = 'chat' }: { surface?: 'chat' | 'office
                 kind: 'error',
                 text: data.message || 'Gateway error',
               });
-            } else if (currentEvent === 'done' && data.usage) {
+            } else if (currentEvent === 'done') {
+              setStreamingStatus(null);
+              if (data.usage) {
               const added =
                 Number(data.usage.input_tokens || 0) + Number(data.usage.output_tokens || 0);
               if (added > 0) {
                 setState((prev) => ({ ...prev, headerTokens: prev.headerTokens + added }));
+              }
               }
             }
           }
         }
       }
     } catch (err: unknown) {
-      appendMsg({
-        id: `err-${Date.now()}`,
-        sender: 'System',
-        role: 'system',
-        kind: 'error',
-        text: err instanceof Error ? err.message : 'Stream gagal',
-      });
+      if (err instanceof Error && err.name === 'AbortError') {
+        showToast('Respon dibatalkan');
+      } else {
+        appendMsg({
+          id: `err-${Date.now()}`,
+          sender: 'System',
+          role: 'system',
+          kind: 'error',
+          text: err instanceof Error ? err.message : 'Stream gagal',
+        });
+      }
     } finally {
+      abortControllerRef.current = null;
       setStreaming(false);
+      setStreamingStatus(null);
     }
   };
 
@@ -1023,7 +1048,32 @@ export function WorkspacePage({ surface = 'chat' }: { surface?: 'chat' | 'office
           </div>
 
           {/* Fluid Chat Thread */}
-          <div className="chat-thread">
+          <div
+            className="chat-thread"
+            onDragOver={(e) => {
+              if (readOnly || streaming) return;
+              if (e.dataTransfer?.types?.includes('Files')) {
+                e.preventDefault();
+                setChatDragOver(true);
+              }
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                setChatDragOver(false);
+              }
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              setChatDragOver(false);
+              if (readOnly || streaming) return;
+              if (e.dataTransfer?.files?.length) {
+                handleAttachFiles(e.dataTransfer.files);
+              }
+            }}
+          >
+            {chatDragOver && (
+              <div className="chat-drop-overlay">Lepas file untuk melampirkan ke chat</div>
+            )}
             <div className="chat-messages" ref={chatMessagesRef}>
               {messages.length === 0 ? (
                 <div className="text-sm text-muted" style={{ margin: 'auto', textAlign: 'center' }}>
@@ -1129,15 +1179,67 @@ export function WorkspacePage({ surface = 'chat' }: { surface?: 'chat' | 'office
                             )}
                           </div>
                         )}
-                        <div style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
+                        <div className="chat-bubble-body">{m.text}</div>
+                        <div className="chat-bubble-actions">
+                          <button
+                            type="button"
+                            className="chat-action-btn"
+                            title="Balas pesan atau teks yang diblok"
+                            onClick={() => {
+                              const sel = typeof window !== 'undefined' ? window.getSelection()?.toString().trim() : '';
+                              const snippet = (sel || m.text || '').replace(/\s+/g, ' ').slice(0, 180);
+                              if (!snippet) return;
+                              setReplyTo({ sender: m.sender, text: snippet });
+                              chatInputRef.current?.focus();
+                            }}
+                          >
+                            <CornerUpLeft size={12} strokeWidth={2} />
+                            <span>Reply</span>
+                          </button>
+                          {m.role === 'user' && !readOnly && !streaming && (
+                            <button
+                              type="button"
+                              className="chat-action-btn"
+                              title="Edit ulang pesan ini"
+                              onClick={() => {
+                                setChatInput(m.text);
+                                chatInputRef.current?.focus();
+                              }}
+                            >
+                              <Pencil size={12} strokeWidth={2} />
+                              <span>Edit</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   );
                 })
               )}
+              {streaming && streamingStatus && (
+                <div className="chat-status-indicator" aria-live="polite">
+                  <span className="dot dot--sky" />
+                  <span>{streamingStatus}</span>
+                </div>
+              )}
             </div>
 
             <form className="chat-composer-wrap" onSubmit={handleChatSubmit}>
+              {replyTo && (
+                <div className="chat-reply-bar">
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    Membalas <strong>{replyTo.sender}</strong>: {replyTo.text}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Batal balas"
+                    onClick={() => setReplyTo(null)}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, display: 'flex', color: 'inherit' }}
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+              )}
               {attachments.length > 0 && (
                 <div className="flex-row" style={{ flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
                   {attachments.map((att, idx) => (
@@ -1194,6 +1296,7 @@ export function WorkspacePage({ surface = 'chat' }: { surface?: 'chat' | 'office
                   <Paperclip size={15} strokeWidth={2} />
                 </button>
                 <input
+                  ref={chatInputRef}
                   type="text"
                   className="chat-capsule-input"
                   disabled={readOnly || streaming}
@@ -1209,10 +1312,22 @@ export function WorkspacePage({ surface = 'chat' }: { surface?: 'chat' | 'office
                   }}
                   autoComplete="off"
                 />
-                <button type="submit" className="chat-capsule-send" disabled={readOnly || streaming || uploadingFile}>
-                  <span>Kirim</span>
-                  <Send size={14} strokeWidth={2.2} />
-                </button>
+                {streaming ? (
+                  <button
+                    type="button"
+                    className="chat-capsule-send"
+                    style={{ background: 'var(--danger)' }}
+                    onClick={() => abortControllerRef.current?.abort()}
+                  >
+                    <span>Stop</span>
+                    <Square size={13} strokeWidth={2.2} />
+                  </button>
+                ) : (
+                  <button type="submit" className="chat-capsule-send" disabled={readOnly || uploadingFile}>
+                    <span>Kirim</span>
+                    <Send size={14} strokeWidth={2.2} />
+                  </button>
+                )}
               </div>
             </form>
           </div>

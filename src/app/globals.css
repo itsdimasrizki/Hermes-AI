@@ -2052,3 +2052,110 @@ ul, ol {
     display: none;
   }
 }
+
+
+/* ==========================================================================
+   Chat Wrapping, Actions (Reply/Edit), Live Status & Drag-Drop
+   ========================================================================== */
+.chat-thread {
+  position: relative;
+  min-width: 0;
+}
+
+.chat-messages {
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.chat-row {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.chat-bubble {
+  min-width: 0;
+  max-width: min(78%, 680px);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.chat-bubble-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.chat-bubble-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.chat-row:hover .chat-bubble-actions,
+.chat-bubble:focus-within .chat-bubble-actions {
+  opacity: 1;
+}
+
+.chat-action-btn {
+  background: transparent;
+  border: none;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  color: inherit;
+  opacity: 0.72;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.chat-action-btn:hover {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.chat-reply-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  margin-bottom: 8px;
+  border-left: 3px solid var(--sky);
+  background: var(--sheet-soft);
+  border-radius: 6px;
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+
+.chat-status-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--sheet-soft);
+  border: 1px solid var(--hairline);
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+  align-self: flex-start;
+}
+
+.chat-drop-overlay {
+  position: absolute;
+  inset: 12px;
+  border-radius: 10px;
+  border: 2px dashed var(--sky);
+  background: rgba(239, 244, 255, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  color: var(--sky-ink);
+  z-index: 20;
+  pointer-events: none;
+}
