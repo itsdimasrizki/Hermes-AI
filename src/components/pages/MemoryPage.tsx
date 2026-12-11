@@ -202,17 +202,25 @@ export function MemoryPage() {
     const map = new Map(BASE_FOLDERS.map((f) => [f.key, f.label]));
     (state.vaultFolders || []).forEach((folderPath) => {
       const top = folderPath.split('/')[0];
-      if (top && !map.has(top)) {
+      if (top && top !== '.hermes' && !map.has(top)) {
         map.set(top, top);
       }
     });
     Object.values(state.vaultNotes).forEach((note) => {
-      if (note.folder && !map.has(note.folder)) {
+      if (note.folder && note.folder !== '.hermes' && !map.has(note.folder)) {
         map.set(note.folder, note.folder);
       }
     });
     return Array.from(map.entries()).map(([key, label]) => ({ key, label }));
   }, [state.vaultFolders, state.vaultNotes]);
+
+  const hermesEntries = useMemo(() => {
+    const entries = Object.entries(state.vaultNotes).filter(([p]) => p.startsWith('.hermes/'));
+    if (!query) return entries;
+    return entries.filter(
+      ([p, n]) => p.toLowerCase().includes(query) || (n.content || '').toLowerCase().includes(query)
+    );
+  }, [state.vaultNotes, query]);
 
   useEffect(() => {
     const lower = activePath.toLowerCase();
@@ -674,12 +682,12 @@ export function MemoryPage() {
             <button
               type="button"
               role="tab"
-              aria-selected={state.memoryTab === 'graph'}
-              className={`segmented-item ${state.memoryTab === 'graph' ? 'is-active' : ''}`}
-              onClick={() => setState((prev) => ({ ...prev, memoryTab: 'graph' }))}
+              aria-selected={state.memoryTab === 'hermes'}
+              className={`segmented-item ${state.memoryTab === 'hermes' ? 'is-active' : ''}`}
+              onClick={() => setState((prev) => ({ ...prev, memoryTab: 'hermes' }))}
             >
-              <Network size={14} strokeWidth={1.9} />
-              <span>Graph</span>
+              <FolderTree size={14} strokeWidth={1.9} />
+              <span>.hermes</span>
             </button>
           </div>
 
@@ -720,7 +728,7 @@ export function MemoryPage() {
                     <strong style={{ color: 'var(--ink)' }}>obsidian-vault</strong>
                   </span>
                   <span className="text-xs text-muted tabular">
-                    {Object.keys(state.vaultNotes).length}
+                    {Object.keys(state.vaultNotes).filter((p) => !p.startsWith('.hermes/')).length}
                   </span>
                 </button>
 
@@ -819,70 +827,42 @@ export function MemoryPage() {
               </div>
             )}
 
-            {state.memoryTab === 'graph' && (
-              graphData.nodes.length === 0 ? (
-                <p className="text-xs text-muted">Belum ada catatan di vault untuk graph.</p>
-              ) : (
-                <svg
-                  className="graph-svg"
-                  viewBox="0 0 280 220"
-                  xmlns="http://www.w3.org/2000/svg"
-                  aria-label="Note Relationship Graph"
-                >
-                  {graphData.edges.map((edge, idx) => {
-                    const pA = graphData.posMap.get(edge.source);
-                    const pB = graphData.posMap.get(edge.target);
-                    if (!pA || !pB) return null;
-                    return (
-                      <line
-                        key={idx}
-                        x1={pA.x}
-                        y1={pA.y}
-                        x2={pB.x}
-                        y2={pB.y}
-                        stroke="rgba(24, 26, 31, 0.16)"
-                        strokeWidth="1.5"
-                        strokeDasharray="4 3"
-                      />
-                    );
-                  })}
-                  {graphData.nodes.map((node, i) => {
-                    const p = graphData.posMap.get(node.id);
-                    if (!p) return null;
-                    const active = node.id === activePath;
-                    const label = (node.title || node.id.split('/').pop() || node.id)
-                      .replace(/\.md$/, '')
-                      .slice(0, 14);
-                    const fill = GRAPH_NODE_COLORS[i % GRAPH_NODE_COLORS.length];
-                    return (
-                      <g
-                        key={node.id}
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => selectNote(node.id)}
-                      >
-                        <circle
-                          cx={p.x}
-                          cy={p.y}
-                          r={active ? 10 : 7}
-                          fill={fill}
-                          stroke={active ? '#181a1f' : '#ffffff'}
-                          strokeWidth={active ? 2.5 : 2}
-                        />
-                        <text
-                          x={p.x}
-                          y={p.y + 19}
-                          textAnchor="middle"
-                          fontSize="8.5"
-                          fontWeight={active ? 700 : 600}
-                          fill="#4b5262"
+            {state.memoryTab === 'hermes' && (
+              <div className="tree-container">
+                <div className="flex-between" style={{ marginBottom: 6 }}>
+                  <span className="text-xs text-muted">~/.hermes (VPS Realtime)</span>
+                  <button
+                    type="button"
+                    className="soft-btn soft-btn--sm"
+                    onClick={() => refreshMemory()}
+                  >
+                    Refresh
+                  </button>
+                </div>
+                {hermesEntries.length === 0 ? (
+                  <p className="text-xs text-muted">Tidak ada file .hermes yang cocok.</p>
+                ) : (
+                  <div className="tree-children" style={{ paddingLeft: 0 }}>
+                    {hermesEntries.map(([path]) => {
+                      const rel = path.replace(/^\.hermes\//, '');
+                      return (
+                        <button
+                          key={path}
+                          type="button"
+                          className={`tree-file-btn ${path === activePath ? 'is-active' : ''}`}
+                          onClick={() => selectNote(path)}
+                          title={path}
                         >
-                          {label}
-                        </text>
-                      </g>
-                    );
-                  })}
-                </svg>
-              )
+                          <FileText size={13} strokeWidth={1.8} />
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {rel}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             )}
 
             {state.memoryTab === 'calendar' && (

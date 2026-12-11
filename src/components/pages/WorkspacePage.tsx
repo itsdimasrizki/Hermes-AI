@@ -372,6 +372,7 @@ export function WorkspacePage({ surface = 'chat' }: { surface?: 'chat' | 'office
     const clean = sender.trim().toLowerCase();
     return state.employees.find(
       (e) =>
+        e.id.toLowerCase() === clean ||
         e.handle.toLowerCase() === clean ||
         e.shortName.toLowerCase() === clean ||
         e.name.toLowerCase() === clean

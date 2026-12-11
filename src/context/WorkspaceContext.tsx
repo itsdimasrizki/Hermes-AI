@@ -634,8 +634,10 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         costUsd: Number(v.estimated_cost_usd || 0),
       }));
 
+      const totalTokensToday = tokenBurn.reduce((acc, r) => acc + r.tokens, 0);
       setState((prev) => ({
         ...prev,
+        headerTokens: Math.max(prev.headerTokens, totalTokensToday),
         apiUsage: {
           ...prev.apiUsage,
           date: sumRes.data.date || '',

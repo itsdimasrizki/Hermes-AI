@@ -1,7 +1,7 @@
 export type PageKey = 'workspace' | 'office' | 'team' | 'memory' | 'api' | 'system' | 'logs';
 export type InferenceMode = 'Fast' | 'Deep';
 export type RosterViewMode = 'card' | 'list';
-export type MemoryTab = 'calendar' | 'tree' | 'graph';
+export type MemoryTab = 'calendar' | 'tree' | 'hermes';
 export type MemoryViewMode = 'preview' | 'edit';
 
 export interface ChatSession {
