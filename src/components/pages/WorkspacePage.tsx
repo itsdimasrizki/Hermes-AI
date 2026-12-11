@@ -100,7 +100,7 @@ export function WorkspacePage({ surface = 'chat' }: { surface?: 'chat' | 'office
   const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [uploadingFile, setUploadingFile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const chatInputRef = useRef<HTMLInputElement | null>(null);
+  const chatInputRef = useRef<HTMLTextAreaElement | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const chatMessagesRef = useRef<HTMLDivElement | null>(null);
@@ -484,6 +484,7 @@ export function WorkspacePage({ surface = 'chat' }: { surface?: 'chat' | 'office
       : text;
 
     setChatInput('');
+    if (chatInputRef.current) chatInputRef.current.style.height = 'auto';
     setReplyTo(null);
     setAttachments([]);
     setStreaming(true);
@@ -1295,14 +1296,25 @@ export function WorkspacePage({ surface = 'chat' }: { surface?: 'chat' | 'office
                 >
                   <Paperclip size={15} strokeWidth={2} />
                 </button>
-                <input
+                <textarea
                   ref={chatInputRef}
-                  type="text"
+                  rows={1}
                   className="chat-capsule-input"
                   disabled={readOnly || streaming}
-                  placeholder={uploadingFile ? 'Mengunggah lampiran...' : readOnly ? 'Mode read-only (gateway/bridge down)' : `Kirim pesan ke ${channelTitle}...`}
+                  placeholder={uploadingFile ? 'Mengunggah lampiran...' : readOnly ? 'Mode read-only (gateway/bridge down)' : `Kirim pesan ke ${channelTitle}... (Shift+Enter untuk baris baru)`}
                   value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
+                  onChange={(e) => {
+                    setChatInput(e.target.value);
+                    const el = e.currentTarget;
+                    el.style.height = 'auto';
+                    el.style.height = `${Math.min(el.scrollHeight, 140)}px`;
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      handleChatSubmit(e as unknown as React.FormEvent);
+                    }
+                  }}
                   onPaste={(e) => {
                     const files = e.clipboardData?.files;
                     if (files && files.length > 0) {
@@ -1310,7 +1322,6 @@ export function WorkspacePage({ surface = 'chat' }: { surface?: 'chat' | 'office
                       handleAttachFiles(files);
                     }
                   }}
-                  autoComplete="off"
                 />
                 {streaming ? (
                   <button

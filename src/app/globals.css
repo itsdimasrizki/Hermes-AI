@@ -2159,3 +2159,13 @@ ul, ol {
   z-index: 20;
   pointer-events: none;
 }
+
+textarea.chat-capsule-input {
+  resize: none;
+  line-height: 1.45;
+  min-height: 24px;
+  max-height: 140px;
+  overflow-y: auto;
+  font-family: inherit;
+  padding: 4px 0;
+}
