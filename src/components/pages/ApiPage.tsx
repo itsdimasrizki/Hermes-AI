@@ -44,9 +44,11 @@ export function ApiPage() {
     models: [],
   });
 
-  const loadNineRouter = async () => {
+  const loadNineRouter = async (refresh = 0) => {
     try {
-      const res = await apiRequest<{ online: boolean; base_url: string; models: string[] }>('/api/usage/9router');
+      const res = await apiRequest<{ online: boolean; base_url: string; models: string[] }>(
+        `/api/usage/9router?refresh=${refresh}`
+      );
       setNineRouter({
         online: Boolean(res.data.online),
         baseUrl: res.data.base_url || 'http://127.0.0.1:20128/v1',
@@ -329,7 +331,7 @@ export function ApiPage() {
                   title="Ambil daftar model aktif terbaru dari provider"
                   onClick={async () => {
                     setRefreshingModels(true);
-                    await refreshModels(1);
+                    await Promise.all([refreshModels(1), loadNineRouter(1)]);
                     setRefreshingModels(false);
                     showToast('Daftar model aktif diperbarui');
                   }}

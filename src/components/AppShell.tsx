@@ -14,6 +14,7 @@ import {
   MessageSquare,
   PanelRight,
   Check,
+  Pencil,
 } from 'lucide-react';
 import { useWorkspace, formatTokenCount } from '@/context/WorkspaceContext';
 import type { PageKey } from '@/types/hermes';
@@ -56,9 +57,13 @@ export function AppShell() {
     closeConfirmModal,
     onConfirmResolved,
     createNewSession,
+    renameSession,
     loadSessionHistory,
   } = useWorkspace();
   const [openDrawer, setOpenDrawer] = useState<'none' | 'nav' | 'sessions'>('none');
+  const [newSessionTitle, setNewSessionTitle] = useState('');
+  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
+  const [editingSessionTitle, setEditingSessionTitle] = useState('');
 
   const currentMeta = NAV_ITEMS.find((n) => n.key === state.currentPage) || NAV_ITEMS[0];
 
@@ -96,13 +101,27 @@ export function AppShell() {
 
   const handleCreateSession = async () => {
     const num = state.sessions.length + 1;
-    const title = `New Session #${num}`;
+    const title = newSessionTitle.trim() || `New Session #${num}`;
     const id = await createNewSession(title);
     if (id) {
+      setNewSessionTitle('');
       setState((prev) => ({ ...prev, currentPage: 'workspace' }));
       showToast(`Dibuat: ${title}`);
       setOpenDrawer('none');
     }
+  };
+
+  const handleRenameSession = async (sessionId: string) => {
+    const clean = editingSessionTitle.trim();
+    if (!clean) {
+      setEditingSessionId(null);
+      return;
+    }
+    const ok = await renameSession(sessionId, clean);
+    if (ok) {
+      showToast(`Nama sesi diubah: ${clean}`);
+    }
+    setEditingSessionId(null);
   };
 
   return (
@@ -314,31 +333,94 @@ export function AppShell() {
               </button>
             </div>
             <div className="drawer-body">
-              <button
-                type="button"
-                className="soft-btn soft-btn--ink soft-btn--block"
-                disabled={readOnly}
-                onClick={handleCreateSession}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleCreateSession();
+                }}
+                style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 8 }}
               >
-                <Plus size={15} strokeWidth={2.2} />
-                <span>New Session</span>
-              </button>
+                <input
+                  type="text"
+                  className="input"
+                  disabled={readOnly}
+                  placeholder="Nama sesi baru (opsional)..."
+                  value={newSessionTitle}
+                  onChange={(e) => setNewSessionTitle(e.target.value)}
+                />
+                <button
+                  type="submit"
+                  className="soft-btn soft-btn--ink soft-btn--block"
+                  disabled={readOnly}
+                >
+                  <Plus size={15} strokeWidth={2.2} />
+                  <span>New Session</span>
+                </button>
+              </form>
 
               <div className="drawer-section-label">Recent Threads</div>
               <ul className="session-list">
                 {state.sessions.map((s) => {
                   const active = s.id === state.activeSessionId;
+                  const isEditing = editingSessionId === s.id;
                   return (
-                    <li key={s.id}>
-                      <button
-                        type="button"
-                        className={`session-item ${active ? 'is-active' : ''}`}
-                        onClick={() => handleSelectSession(s.id)}
-                      >
-                        <MessageSquare size={15} strokeWidth={1.8} />
-                        <span style={{ flex: 1 }}>{s.title}</span>
-                        {active && <Check size={14} strokeWidth={2.2} />}
-                      </button>
+                    <li key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      {isEditing ? (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            handleRenameSession(s.id);
+                          }}
+                          style={{ display: 'flex', alignItems: 'center', gap: 4, flex: 1 }}
+                        >
+                          <input
+                            type="text"
+                            className="input"
+                            autoFocus
+                            value={editingSessionTitle}
+                            onChange={(e) => setEditingSessionTitle(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') setEditingSessionId(null);
+                            }}
+                            style={{ flex: 1, padding: '4px 8px', fontSize: '0.82rem' }}
+                          />
+                          <button
+                            type="submit"
+                            className="circle-btn circle-btn--sm"
+                            aria-label="Simpan nama sesi"
+                          >
+                            <Check size={13} strokeWidth={2.2} />
+                          </button>
+                        </form>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className={`session-item ${active ? 'is-active' : ''}`}
+                            style={{ flex: 1 }}
+                            onClick={() => handleSelectSession(s.id)}
+                          >
+                            <MessageSquare size={15} strokeWidth={1.8} />
+                            <span style={{ flex: 1 }}>{s.title}</span>
+                            {active && <Check size={14} strokeWidth={2.2} />}
+                          </button>
+                          {!readOnly && (
+                            <button
+                              type="button"
+                              className="circle-btn circle-btn--sm circle-btn--ghost"
+                              aria-label={`Ubah nama ${s.title}`}
+                              title="Ubah nama sesi"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditingSessionId(s.id);
+                                setEditingSessionTitle(s.title);
+                              }}
+                            >
+                              <Pencil size={13} strokeWidth={1.9} />
+                            </button>
+                          )}
+                        </>
+                      )}
                     </li>
                   );
                 })}

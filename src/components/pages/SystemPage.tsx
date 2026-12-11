@@ -282,6 +282,11 @@ export function SystemPage() {
                     </div>
 
                     <div className="flex-row" style={{ gap: 8 }}>
+                      {mcp.actionLabel === 'CLI' ? (
+                        <span className="pill" style={{ background: 'rgba(16,185,129,0.12)', color: '#10b981' }}>
+                          Active (CLI)
+                        </span>
+                      ) : (
                       <button
                         type="button"
                         className="soft-btn soft-btn--sm"
@@ -321,6 +326,7 @@ export function SystemPage() {
                         )}
                         <span>{mcp.actionLabel === 'Re-Auth' ? 'Connect / Re-Auth' : 'Config'}</span>
                       </button>
+                      )}
                       {mcp.actionLabel === 'Re-Auth' && (
                         <button
                           type="button"

@@ -230,6 +230,7 @@ interface WorkspaceContextValue {
   refreshSessions: () => Promise<void>;
   loadSessionHistory: (sessionId: string, channel?: string) => Promise<void>;
   createNewSession: (title?: string) => Promise<string | null>;
+  renameSession: (sessionId: string, title: string) => Promise<boolean>;
   refreshSkills: () => Promise<void>;
   refreshMemory: () => Promise<void>;
   openVaultFile: (relPath: string) => Promise<VaultNote | null>;
@@ -435,6 +436,35 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     [readOnly, showToast]
   );
 
+  const renameSession = useCallback(
+    async (sessionId: string, title: string): Promise<boolean> => {
+      const clean = title.trim();
+      if (!clean) return false;
+      if (readOnly) {
+        showToast('Mode read-only: tidak bisa mengubah nama sesi');
+        return false;
+      }
+      try {
+        const res = await apiRequest<{ session_id: string; title: string }>(
+          `/api/sessions/${encodeURIComponent(sessionId)}`,
+          { method: 'PATCH', body: { title: clean } }
+        );
+        const updatedTitle = res.data.title || clean;
+        setState((prev) => ({
+          ...prev,
+          sessions: prev.sessions.map((s) =>
+            s.id === sessionId ? { ...s, title: updatedTitle } : s
+          ),
+        }));
+        return true;
+      } catch (err: unknown) {
+        showToast(err instanceof Error ? err.message : 'Gagal mengubah nama sesi');
+        return false;
+      }
+    },
+    [readOnly, showToast]
+  );
+
   const refreshSkills = useCallback(async () => {
     try {
       const res = await apiRequest<{ skills: Array<{ slug: string; enabled: boolean }> }>('/api/skills');
@@ -633,12 +663,24 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
           mcpIntegrations: (res.data.servers || []).map((m) => ({
             id: m.name,
             name: m.name,
-            transport: m.transport === 'http' ? 'Remote HTTP' : `Stdio - lazy: ${m.lazy}`,
-            status: m.enabled ? (m.lazy ? `Lazy (idle ${m.idle_timeout_seconds}s)` : 'Connected') : 'Disabled',
+            transport:
+              m.transport === 'http'
+                ? 'Remote HTTP'
+                : m.transport === 'cli'
+                  ? 'CLI / Agent Hook'
+                  : `Stdio - lazy: ${m.lazy}`,
+            status:
+              m.transport === 'cli'
+                ? 'Connected (CLI)'
+                : m.enabled
+                  ? m.lazy
+                    ? `Lazy (idle ${m.idle_timeout_seconds}s)`
+                    : 'Connected'
+                  : 'Disabled',
             enabled: Boolean(m.enabled),
             lazy: Boolean(m.lazy),
             idleTimeoutSeconds: Number(m.idle_timeout_seconds || 300),
-            actionLabel: m.transport === 'http' ? 'Re-Auth' : 'Config',
+            actionLabel: m.transport === 'http' ? 'Re-Auth' : m.transport === 'cli' ? 'CLI' : 'Config',
           })),
         },
       }));
@@ -796,6 +838,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         refreshSessions,
         loadSessionHistory,
         createNewSession,
+        renameSession,
         refreshSkills,
         refreshMemory,
         openVaultFile,
