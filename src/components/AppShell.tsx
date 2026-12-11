@@ -13,6 +13,9 @@ import {
   ScrollText,
   MessageSquare,
   PanelRight,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Activity,
   Check,
   Pencil,
 } from 'lucide-react';
@@ -33,8 +36,9 @@ const NAV_ITEMS: Array<{
   accent: string;
   Icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
 }> = [
-  { key: 'workspace', label: 'Workspace', accent: '#0ea5e9', Icon: LayoutGrid },
-  { key: 'team', label: 'Team & Skills', accent: '#ff6b4a', Icon: Users },
+  { key: 'workspace', label: 'Workspace', accent: '#1d4ed8', Icon: LayoutGrid },
+  { key: 'office', label: 'Office & Activity', accent: '#1d4ed8', Icon: Activity },
+  { key: 'team', label: 'Team & Skills', accent: '#15803d', Icon: Users },
   { key: 'memory', label: 'Memory', accent: '#12b886', Icon: BookOpen },
   { key: 'api', label: 'API & Usage', accent: '#facc15', Icon: Coins },
   { key: 'system', label: 'System & MCP', accent: '#38bdf8', Icon: Cpu },
@@ -61,6 +65,7 @@ export function AppShell() {
     loadSessionHistory,
   } = useWorkspace();
   const [openDrawer, setOpenDrawer] = useState<'none' | 'nav' | 'sessions'>('none');
+  const [railCollapsed, setRailCollapsed] = useState(false);
   const [newSessionTitle, setNewSessionTitle] = useState('');
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
   const [editingSessionTitle, setEditingSessionTitle] = useState('');
@@ -131,7 +136,7 @@ export function AppShell() {
         <div className="header-left">
           <button
             type="button"
-            className="circle-btn"
+            className="circle-btn mobile-nav-trigger"
             aria-label="Open Navigation Menu"
             aria-expanded={openDrawer === 'nav'}
             onClick={() => setOpenDrawer((d) => (d === 'nav' ? 'none' : 'nav'))}
@@ -269,7 +274,42 @@ export function AppShell() {
       )}
 
       {/* Main Viewport */}
-      <div className="app-viewport">
+      <div className={`app-viewport ${railCollapsed ? 'is-rail-collapsed' : ''}`}>
+        {/* Persistent Desktop Left Rail */}
+        <aside className={`left-rail ${railCollapsed ? 'is-collapsed' : ''}`} aria-label="Primary Navigation">
+          <nav className="rail-nav">
+            <ul className="nav-list">
+              {NAV_ITEMS.map((item) => {
+                const active = state.currentPage === item.key;
+                const Icon = item.Icon;
+                return (
+                  <li key={item.key}>
+                    <button
+                      type="button"
+                      className={`nav-item ${active ? 'is-active' : ''}`}
+                      title={item.label}
+                      onClick={() => handleNavClick(item.key)}
+                    >
+                      <Icon size={17} strokeWidth={1.9} />
+                      {!railCollapsed && <span className="nav-label">{item.label}</span>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          <div className="rail-footer">
+            <button
+              type="button"
+              className="nav-item"
+              title={railCollapsed ? 'Lebarkan menu' : 'Perkecil menu'}
+              onClick={() => setRailCollapsed((c) => !c)}
+            >
+              {railCollapsed ? <PanelLeftOpen size={17} strokeWidth={1.9} /> : <PanelLeftClose size={17} strokeWidth={1.9} />}
+              {!railCollapsed && <span className="nav-label">Ringkas</span>}
+            </button>
+          </div>
+        </aside>
         {openDrawer !== 'none' && (
           <div className="overlay-backdrop" onClick={() => setOpenDrawer('none')} />
         )}
@@ -431,7 +471,8 @@ export function AppShell() {
 
         {/* Active Page Container */}
         <main className="page-container" tabIndex={-1}>
-          {state.currentPage === 'workspace' && <WorkspacePage />}
+          {state.currentPage === 'workspace' && <WorkspacePage surface="chat" />}
+          {state.currentPage === 'office' && <WorkspacePage surface="office" />}
           {state.currentPage === 'team' && <TeamPage />}
           {state.currentPage === 'memory' && <MemoryPage />}
           {state.currentPage === 'api' && <ApiPage />}

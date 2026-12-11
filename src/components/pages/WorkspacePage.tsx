@@ -90,7 +90,7 @@ function StudioDesk({ x, y, screenColor = '#0ea5e9' }: { x: number; y: number; s
   );
 }
 
-export function WorkspacePage() {
+export function WorkspacePage({ surface = 'chat' }: { surface?: 'chat' | 'office' }) {
   const { state, setState, addActivityLog, showToast, motionMapRef, readOnly, createNewSession } = useWorkspace();
   const [streaming, setStreaming] = useState(false);
   const [chatInput, setChatInput] = useState('');
@@ -649,10 +649,9 @@ export function WorkspacePage() {
     }
   };
 
-  return (
-    <div className="grid-2col grid-2col--workspace">
-      {/* Left Column (40%): Virtual Office 2D + Live Activity Ticker */}
-      <div className="col-stack workspace-left-col">
+  if (surface === 'office') {
+    return (
+      <div className="grid-2col grid-2col--office">
         <section className="fluid-sheet office-sheet">
           <div className="sheet-head">
             <h2 className="sheet-title">Virtual Office 2D</h2>
@@ -670,17 +669,17 @@ export function WorkspacePage() {
                 aria-label="Virtual Office 2.5D Floorplan"
               >
                 {/* Soft Studio Floor */}
-                <rect x="0" y="0" width="640" height="580" rx="14" fill="#f6f8fb" />
+                <rect x="0" y="0" width="640" height="580" rx="14" fill="#faf9f6" />
 
                 {/* 4 Airy Pastel Studio Zones */}
-                <rect x="12" y="16" width="286" height="244" rx="16" fill="#e8f6fe" />
-                <rect x="342" y="16" width="286" height="244" rx="16" fill="#fff0ec" />
-                <rect x="12" y="324" width="286" height="244" rx="16" fill="#e6fcf5" />
-                <rect x="342" y="324" width="286" height="244" rx="16" fill="#fef9db" />
+                <rect x="12" y="16" width="286" height="244" rx="16" fill="#f4f3ef" stroke="rgba(24,24,27,0.08)" strokeWidth="1" />
+                <rect x="342" y="16" width="286" height="244" rx="16" fill="#f4f3ef" stroke="rgba(24,24,27,0.08)" strokeWidth="1" />
+                <rect x="12" y="324" width="286" height="244" rx="16" fill="#f4f3ef" stroke="rgba(24,24,27,0.08)" strokeWidth="1" />
+                <rect x="342" y="324" width="286" height="244" rx="16" fill="#f4f3ef" stroke="rgba(24,24,27,0.08)" strokeWidth="1" />
 
                 {/* Cross Hallways */}
-                <rect x="12" y="274" width="616" height="36" rx="10" fill="#edf1f6" />
-                <rect x="304" y="16" width="32" height="552" rx="10" fill="#edf1f6" />
+                <rect x="12" y="274" width="616" height="36" rx="10" fill="#ebe9e2" />
+                <rect x="304" y="16" width="32" height="552" rx="10" fill="#ebe9e2" />
                 <circle cx="320" cy="292" r="7" fill="#ffffff" stroke="rgba(24,26,31,0.1)" strokeWidth="1.5" />
 
                 {/* Clean Pill Room Labels */}
@@ -719,7 +718,7 @@ export function WorkspacePage() {
                 {/* ROOM 1: Command Strategy Table */}
                 <rect x="80" y="138" width="150" height="6" rx="3" fill="rgba(24, 26, 31, 0.08)" />
                 <rect x="76" y="96" width="158" height="44" rx="12" fill="#ffffff" stroke="rgba(24,26,31,0.08)" strokeWidth="1" />
-                <rect x="116" y="108" width="78" height="20" rx="6" fill="#e8f6fe" />
+                <rect x="116" y="108" width="78" height="20" rx="6" fill="#f4f3ef" stroke="rgba(24,24,27,0.08)" strokeWidth="1" />
 
                 {/* ROOM 2: Dev Workspace Desks */}
                 <StudioDesk x={368} y={66} screenColor="#ff6b4a" />
@@ -953,8 +952,11 @@ export function WorkspacePage() {
           </div>
         </section>
       </div>
+    );
+  }
 
-      {/* Right Column (60%): Fluid Chat Hub with Floating Capsule Composer */}
+  return (
+    <div className="workspace-chat-only">
       <section className="fluid-sheet chat-sheet">
         <div className="sheet-head">
           <div className="flex-row">
